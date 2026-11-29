@@ -4,6 +4,7 @@ Explore captured electricity data for British Columbia, Nova Scotia and Prince E
 
 <!-- coolcode:guide -->
 Choose British Columbia and a date to inspect BC Hydro’s hourly control-area load. Switch to Nova Scotia or PEI and select wind generation. Each source has its own observation time and cadence, so compare like measurements within the same feed.
+Read daily load summaries for provinces with sufficient published observations.
 <!-- /coolcode:guide -->
 
 [BC Hydro](https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/balancing-authority-load-data.html) publishes hour-ending values. [Nova Scotia Power](https://resourcesprd-nspower.aws.silvertech.net/oasis/current_report.shtml) publishes two-minute averages and the current clock time. The [PEI Electricity Data project](https://energy.reinvented.net/) mirrors provincial readings and provides a Unix observation timestamp. The Maritime feeds are point captures in the first edition. Future collections can retain up to 2,200 observations per province. These feeds are listed by [CCEI](https://energy-information.canada.ca/en/resources/high-frequency-electricity-data). For Ontario forecast accuracy, see [Grid Receipt](https://coolcode.ca/gridreceipt/).
@@ -11,3 +12,5 @@ Choose British Columbia and a date to inspect BC Hydro’s hourly control-area l
 ## Expand or customize
 
 Install the collector-only dependency with `python3 -m pip install -r scripts/requirements-collect.txt` and run `python3 scripts/collect.py`. Original observation labels and units are retained. Review the series counts and source dates before committing a new capture. Add a source adapter in the collector for an additional province. Run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v` and `python3 scripts/build.py`. The browser uses the static capture and does not contact the utility feeds.
+
+The offline build also publishes `/records/` and a project sitemap from the same saved data used by the browser. The index links to each reported result, the source and a preselected explorer.

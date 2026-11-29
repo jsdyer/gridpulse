@@ -8,6 +8,7 @@ const date = $("date");
 let documentData;
 let current;
 let selected;
+const preset = new URL(location.href).searchParams;
 
 function replaceOptions(select, options, value) {
   select.replaceChildren(...options.map(([key, title]) => new Option(title, key)));
@@ -73,12 +74,12 @@ function show() {
   $("export").disabled = !selected.length;
 }
 
-function changeSeries() {
+function changeSeries(presetDate = "") {
   current = documentData.series.find(item => item.id === dataset.value);
   if (!current) return;
   replaceOptions(metric, current.columns.map((title, index) => [String(index), title]));
   const days = [...new Set(current.rows.map(([when]) => when.slice(0, 10)))].reverse();
-  replaceOptions(date, [["", "All captured dates"], ...days.map(day => [day, day])]);
+  replaceOptions(date, [["", "All captured dates"], ...days.map(day => [day, day])], presetDate);
   $("context").textContent = current.note;
   $("source").href = current.source;
   $("source").textContent = `${current.publisher} source data`;
@@ -89,7 +90,7 @@ function changeSeries() {
 }
 
 for (const node of [date, metric]) node.addEventListener("change", show);
-dataset.addEventListener("change", changeSeries);
+dataset.addEventListener("change", () => changeSeries());
 $("export").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([csv(selected, current.columns)], { type: "text/csv" }));
   const link = document.createElement("a");
@@ -102,9 +103,9 @@ try {
   const result = await fetch(new URL("data/series.json", import.meta.url));
   if (!result.ok) throw new Error("The saved observations could not be loaded.");
   documentData = await result.json();
-  replaceOptions(dataset, documentData.series.map(item => [item.id, item.name]));
+  replaceOptions(dataset, documentData.series.map(item => [item.id, item.name]), preset.get("series"));
   $("retrieved").textContent = `Source snapshot retrieved ${documentData.captured.slice(0, 10)} UTC.`;
-  changeSeries();
+  changeSeries(preset.get("date"));
 } catch (error) {
   $("retrieved").textContent = error.message;
 }
