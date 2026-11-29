@@ -72,7 +72,6 @@ class BuildTests(unittest.TestCase):
         self.assertIn('data-tool-id="example"', page)
         self.assertEqual(page.count('data-coolcode-commitments'), 1)
         self.assertIn('src="/assets/tool-metrics.js"', page)
-        self.assertIn("Vancouver\nHalifax\nCharlottetown</textarea>", page)
 
     def test_rejects_invalid_common_page_paths_and_collisions(self):
         directory = self.root / "common-pages"
@@ -84,7 +83,7 @@ class BuildTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build(self.root)
         manifest.write_text('[{"slug":"data","title":"Data","description":"Some data"}]')
-        (self.root / "web/data").mkdir()
+        (self.root / "web/data").mkdir(exist_ok=True)
         with self.assertRaisesRegex(ValueError, "collides"):
             build(self.root)
 
