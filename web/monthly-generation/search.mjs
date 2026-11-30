@@ -1,3 +1,4 @@
+import {startComparison} from './compare-ui.mjs';
 const $=id=>document.getElementById(id);
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const params=new URLSearchParams(location.search);
@@ -5,6 +6,7 @@ async function start(){
   const response=await fetch(new URL('./records.json',import.meta.url));
   if(!response.ok)throw new Error('Source capture unavailable');
   const data=await response.json(),query=$('query'),facet=$('facet');
+  startComparison(data);
   const labels=[...new Set(data.rows.map(r=>String(r[data.facet]??'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
   for(const label of labels)facet.add(new Option(label,label));
   const chosen=params.get('facet')??data.default;facet.value=labels.includes(chosen)?chosen:'';

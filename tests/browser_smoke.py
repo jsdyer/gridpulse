@@ -29,6 +29,12 @@ def main():
                 page.locator("#calculator").wait_for()
                 exercise(page)
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/monthly-generation/")
+                page.wait_for_function("document.getElementById('cmp-b').options.length > 1")
+                page.locator("#cmp-b").select_option("Saskatchewan")
+                assert "Saskatchewan" in page.locator("#cmp-caption").inner_text()
+                assert page.locator("#cmp-rows tr").count() >= 1
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
                 browser.close()
