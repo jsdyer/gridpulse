@@ -26,6 +26,8 @@ def refresh(collect):
         folder.mkdir(parents=True,exist_ok=True)
         tmp=folder/'records.tmp'
         tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n');tmp.replace(folder/'records.json')
+        checked_at=datetime.now(timezone.utc).isoformat(timespec='seconds')
+        (folder/'status.json').write_text(json.dumps({'checked_at':checked_at,'records':len(rows),'period':period},ensure_ascii=False)+'\n')
         build_feature(ROOT)
 
 def build_feature(root):
