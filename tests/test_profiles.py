@@ -39,15 +39,16 @@ class ResultPagesTests(unittest.TestCase):
             self.assertEqual(len(set(urls)), len(urls))
             prefix = urlsplit(urls[0]).path
             self.assertTrue(prefix.endswith("/records/"))
+            self.assertIn("https://coolcode.ca/gridpulse/monthly-generation/ontario/",urls)
             for url in urls:
                 with self.subTest(url=url):
                     parsed = urlsplit(url)
                     self.assertFalse(parsed.query or parsed.fragment)
-                    relative = parsed.path.removeprefix(prefix)
-                    html = (output / "records" / relative / "index.html").read_text()
+                    relative = parsed.path.removeprefix("/gridpulse/")
+                    html = (output / relative / "index.html").read_text()
                     head = Canonicals()
                     head.feed(html)
                     self.assertEqual(head.urls, [url])
                     self.assertIn("<h1>", html)
-                    if relative:
+                    if relative != "records/":
                         self.assertIn("<table>", html)

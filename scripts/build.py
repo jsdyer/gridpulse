@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 from urllib.parse import urlsplit
+from ontario_generation import render as render_ontario
 
 from search_metadata import add_search_metadata
 from profiles import publish_profiles
@@ -126,6 +127,7 @@ def build(root=ROOT):
             body = render_page(definition.read_text(encoding="utf-8"), preset, "../")
             (directory / "index.html").write_text(body, encoding="utf-8")
         if tool["id"] == "gridpulse" and tool["source"].rstrip("/") == "https://github.com/jsdyer/gridpulse":
+            render_ontario(stage)
             publish_profiles(stage, tool)
         (stage / ".nojekyll").touch()
         if output.exists():

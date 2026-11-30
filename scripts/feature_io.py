@@ -1,6 +1,7 @@
 """Refresh an independently dated official-source collection without touching app captures."""
 from datetime import datetime,timezone
 from html import escape
+from comparison import render as render_comparison
 import json
 import os
 from pathlib import Path
@@ -50,4 +51,5 @@ def build_feature(root):
     html=(root/'scripts/feature.html').read_text()
     values={'title':esc(cfg['title']),'description':esc(cfg['description']),'note':esc(cfg['note']),'canonical':canonical,'repo':cfg['repo'],'parent':esc(cfg['parent']),'period':esc(data['period']),'checked':esc(data['checked']),'count':f'{len(rows):,}','heading':heading,'rows':''.join('<tr>'+cells(row)+'</tr>' for row in selected[:12]),'label':esc(cfg['columns'][cfg['facet']]),'example':esc(cfg['example']),'sources':source_links}
     for k,v in values.items():html=html.replace('{{'+k+'}}',v)
+    html = html.replace('<!--peer-comparison-->', render_comparison(rows))
     (folder/'index.html').write_text(html)

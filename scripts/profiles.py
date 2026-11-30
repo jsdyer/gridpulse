@@ -38,4 +38,5 @@ def publish_profiles(stage, tool):
         records.append((slug(name), title, title, intro, body))
     publish(stage, tool, "records", "Provincial electricity demand histories",
             "Read daily summaries generated from the checked-in Grid Pulse observations. A province needs observations on at least two dates to appear here.", records,
-            '<p>' + link(tool["url"], "See the captured Nova Scotia and Prince Edward Island readings in Grid Pulse") + '</p>')
+            '<p>' + link(tool["url"], "See the captured Nova Scotia and Prince Edward Island readings in Grid Pulse") + '</p>',
+            extra_urls=["https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/"])
