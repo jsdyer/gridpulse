@@ -1,0 +1,37 @@
+name: Refresh official collection
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 9 5 * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: official-collection
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Refresh official collection
+        run: python scripts/refresh_feature.py
+      - name: Check generated collection
+        run: python -m unittest discover -s tests -p 'test_official_collection.py' -v
+      - name: Publish checked records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add web/monthly-generation/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh official collection'
+            git push origin HEAD:main
+            gh workflow run pages.yml --ref main
+          fi

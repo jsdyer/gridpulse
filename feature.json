@@ -1,0 +1,32 @@
+{
+  "repo": "gridpulse",
+  "parent": "Grid Pulse",
+  "route": "monthly-generation",
+  "title": "Electricity generation by Canadian province and month",
+  "description": "Look up monthly electricity production in megawatt hours by province, territory and generation type.",
+  "note": "Statistics Canada reports generation from all classes of producer. The total and its component series overlap. Older turbine categories and newer fuel aggregates can cover the same production. Compare a single series over time and use the published total for a provincial total. Blank observations are omitted. The percentage divides this series by the all-types total in the same jurisdiction and month.",
+  "columns": [
+    "Generation series",
+    "Province or territory",
+    "Month",
+    "Megawatt hours",
+    "StatCan status flag",
+    "Share of published total (%)"
+  ],
+  "facet": 1,
+  "example": "Hydraulic turbine",
+  "sources": [
+    [
+      "Statistics Canada table 25-10-0015-01",
+      "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501"
+    ],
+    [
+      "Grid Receipt",
+      "https://coolcode.ca/gridreceipt/"
+    ]
+  ],
+  "inputs": [
+    "https://www150.statcan.gc.ca/n1/tbl/csv/25100015-eng.zip"
+  ],
+  "default": "British Columbia"
+}
