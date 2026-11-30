@@ -9,6 +9,7 @@ import tempfile
 from urllib.parse import urlsplit
 from ontario_generation import render as render_ontario
 
+from hydro_case import render as render_hydro_case
 from search_metadata import add_search_metadata
 from profiles import publish_profiles
 
@@ -128,6 +129,7 @@ def build(root=ROOT):
             (directory / "index.html").write_text(body, encoding="utf-8")
         if tool["id"] == "gridpulse" and tool["source"].rstrip("/") == "https://github.com/jsdyer/gridpulse":
             render_ontario(stage)
+            render_hydro_case(stage)
             publish_profiles(stage, tool)
         (stage / ".nojekyll").touch()
         if output.exists():

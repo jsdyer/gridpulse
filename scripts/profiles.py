@@ -5,6 +5,7 @@ import json
 from statistics import mean
 from urllib.parse import urlencode
 
+from hydro_case import PATH as HYDRO_CASE_URL
 from result_pages import link, publish, slug, table
 
 
@@ -39,4 +40,4 @@ def publish_profiles(stage, tool):
     publish(stage, tool, "records", "Provincial electricity demand histories",
             "Read daily summaries generated from the checked-in Grid Pulse observations. A province needs observations on at least two dates to appear here.", records,
             '<p>' + link(tool["url"], "See the captured Nova Scotia and Prince Edward Island readings in Grid Pulse") + '</p>',
-            extra_urls=["https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/"])
+            extra_urls=["https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL])
