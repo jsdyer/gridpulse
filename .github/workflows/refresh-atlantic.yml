@@ -1,0 +1,58 @@
+name: Refresh Atlantic electricity readings
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '46 11 * * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: atlantic-readings
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Refresh Nova Scotia current report
+        id: ns
+        continue-on-error: true
+        run: python scripts/atlantic_power.py ns-points
+      - name: Refresh PEI gauge archive
+        id: pe
+        continue-on-error: true
+        run: python scripts/atlantic_power.py pe-archive
+      - name: Validate directory and build
+        run: |
+          python -m unittest discover -s tests
+          python scripts/build.py
+      - name: Publish checked records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add web/data/atlantic/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh Atlantic operator and gauge readings'
+            if ! git push origin HEAD:main; then
+              git fetch --quiet origin main
+              if [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD^)" ]; then exit 1; fi
+              # Another writer advanced main during collection. Rebuild against its revision.
+              gh workflow run refresh-atlantic.yml --ref main
+              exit 0
+            fi
+            gh workflow run pages.yml --ref main
+          fi
+      - name: Report incomplete sources
+        if: steps.ns.outcome == 'failure' || steps.pe.outcome == 'failure'
+        run: |
+          echo 'A source refresh failed. Its previous edition was retained.'
+          exit 1

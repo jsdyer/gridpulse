@@ -51,5 +51,5 @@ class ResultPagesTests(unittest.TestCase):
                     head.feed(html)
                     self.assertEqual(head.urls, [url])
                     self.assertIn("<h1>", html)
-                    if relative != "records/":
+                    if relative not in ("", "records/"):
                         self.assertIn("<table>", html)

@@ -6,7 +6,7 @@ import os
 import shutil
 import tempfile
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,8 +48,16 @@ def exercise(page):
     page.select_option("#series", "ns")
     page.select_option("#metric", "1")
     assert "Wind generation" in page.locator("#caption").inner_text()
+    page.select_option("#feed", "archive")
+    expect(page.locator("#caption")).to_contain_text("Net in-province load")
     page.select_option("#series", "pe")
-    assert "On-island load" in page.locator("#caption").inner_text()
+    expect(page.locator("#caption")).to_contain_text("On-island load")
+    page.select_option("#metric", "2")
+    expect(page.locator("#caption")).to_contain_text("Solar plus battery")
+    page.reload()
+    expect(page.locator("#series")).to_have_value("pe")
+    expect(page.locator("#feed")).to_have_value("archive")
+    expect(page.locator("#caption")).to_contain_text("Solar plus battery")
     with page.expect_download() as download:
         page.click("#export")
     assert download.value.suggested_filename.endswith("-observations.csv")

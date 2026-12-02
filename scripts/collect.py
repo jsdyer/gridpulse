@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 from urllib.request import Request, urlopen
 
-import xlrd
 
 ROOT = Path(__file__).resolve().parents[1]
 BC = ("https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/corporate/suppliers/"
@@ -22,6 +21,7 @@ def read(url):
 
 
 def bc_series():
+    import xlrd
     sheet = xlrd.open_workbook(file_contents=read(BC)).sheet_by_index(0)
     if [cell.strip() for cell in sheet.row_values(4)] != ["Date", "HE", "Control Area Load"]:
         raise ValueError("BC Hydro workbook headers changed")

@@ -1,13 +1,18 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Compare provincial electricity load and wind observations with their published times.",
+  "description": "Explore Nova Scotia and PEI electricity load and wind, compare monthly energy received and generated, and inspect BC Hydro hourly load.",
   "category": "explorers",
   "tags": [
     "electricity",
     "BC",
     "Nova Scotia",
-    "wind"
+    "wind",
+    "Prince Edward Island",
+    "PEI",
+    "energy imports",
+    "electricity supply",
+    "grid demand"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -16,6 +21,65 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "BC Hydro provides hourly load. Nova Scotia Power and the PEI Electricity Data mirror provide captured load and wind observations."
+    "detail": "Nova Scotia Power supplies hourly net load and two-minute reports. An independent archive preserves PEI’s provincial gauges. Statistics Canada reports monthly generation and supply in MWh. BC Hydro supplies hourly load.",
+    "cadence": "Atlantic point and gauge checks daily. Federal and Nova Scotia hourly archives checked monthly.",
+    "probes": [
+      {
+        "label": "Nova Scotia load and wind reports",
+        "url": "https://coolcode.ca/gridpulse/data/atlantic/ns-points-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "point reports"
+        }
+      },
+      {
+        "label": "PEI gauge archive",
+        "url": "https://coolcode.ca/gridpulse/data/atlantic/pe-archive-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "gauge timestamps"
+        }
+      },
+      {
+        "label": "Nova Scotia hourly load archive",
+        "url": "https://coolcode.ca/gridpulse/data/atlantic/ns-hourly-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "hourly readings"
+        }
+      },
+      {
+        "label": "Atlantic monthly energy supply",
+        "url": "https://coolcode.ca/gridpulse/data/atlantic/balance-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "months"
+          ],
+          "unit": "months per province"
+        }
+      }
+    ]
   }
 }

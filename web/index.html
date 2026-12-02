@@ -16,11 +16,12 @@
     <h1>BC, Nova Scotia and PEI electricity load and wind data</h1>
     <p class="intro">{{DESCRIPTION}}</p>
     {{COMMITMENTS}}
-    <p><a href="./records/">Read published electricity load summaries</a></p>
+    <p><a href="./records/nova-scotia/">Nova Scotia load and wind</a> · <a href="./records/prince-edward-island/">PEI load, wind and electricity supply</a> · <a href="./records/">All provincial summaries</a></p>
     <section>
       <h2>Explore provincial observations</h2>
       <form id="calculator" class="panels">
         <div><label for="series">Province</label><select id="series"></select></div>
+        <div><label for="feed">Data source</label><select id="feed"></select></div>
         <div><label for="metric">Measurement</label><select id="metric"></select></div>
         <div><label for="date">Observation date</label><select id="date"></select></div>
       </form>
@@ -37,7 +38,7 @@
       <div class="actions"><button type="button" id="export" disabled>Download observations as CSV</button></div>
     </section>
     <!-- common-use-links -->
-    <aside aria-label="Coverage">Data shown are saved observations with different sampling intervals and time bases. Nova Scotia and PEI display the captured reports. Check the source links for the latest readings.</aside>
+    <aside aria-label="Coverage">Data shown are saved observations with different sampling intervals and time bases. The Atlantic guides link to source reports, archived readings in MW and monthly electricity supply in MWh.</aside>
   <section><h2><a href="./monthly-generation/">Electricity generation by Canadian province and month</a></h2><p>Look up monthly electricity production in megawatt hours by province, territory and generation type.</p></section>
 <p><a href="./monthly-generation/ontario/">Compare Ontario electricity production by source and month</a></p></main>
   <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>

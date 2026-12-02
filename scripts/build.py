@@ -12,6 +12,7 @@ from ontario_generation import render as render_ontario
 from hydro_case import render as render_hydro_case
 from search_metadata import add_search_metadata
 from profiles import publish_profiles
+from atlantic_pages import configure as configure_atlantic
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -130,6 +131,7 @@ def build(root=ROOT):
         if tool["id"] == "gridpulse" and tool["source"].rstrip("/") == "https://github.com/jsdyer/gridpulse":
             render_ontario(stage)
             render_hydro_case(stage)
+            configure_atlantic(stage)
             publish_profiles(stage, tool)
         (stage / ".nojekyll").touch()
         if output.exists():

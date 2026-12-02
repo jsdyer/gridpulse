@@ -5,6 +5,7 @@ import json
 from statistics import mean
 from urllib.parse import urlencode
 
+from atlantic_pages import guide as atlantic_guide
 from hydro_case import PATH as HYDRO_CASE_URL
 from result_pages import link, publish, slug, table
 
@@ -13,6 +14,9 @@ def publish_profiles(stage, tool):
     edition = json.loads((stage / "data/series.json").read_text())
     records = []
     for series in edition["series"]:
+        if series.get("archive"):
+            records.append(atlantic_guide(stage, tool, series))
+            continue
         days = defaultdict(list)
         for timestamp, readings in series["rows"]:
             if isinstance(readings[0], (int, float)):
@@ -37,7 +41,7 @@ def publish_profiles(stage, tool):
         body += '<p>' + link(tool["url"] + "?" + query, "Explore the day of the highest reported demand") + ' · ' + link(series["source"], series["publisher"] + " original data") + '</p>'
         body += '<p>' + link("/gridreceipt/", "Compare Ontario electricity demand with its forecast") + '</p>'
         records.append((slug(name), title, title, intro, body))
-    publish(stage, tool, "records", "Provincial electricity demand histories",
-            "Read daily summaries generated from the checked-in Grid Pulse observations. A province needs observations on at least two dates to appear here.", records,
+    publish(stage, tool, "records", "Provincial electricity load histories and supply",
+            "Explore BC Hydro load, Nova Scotia Power hourly and two-minute observations, PEI gauge history and official monthly Atlantic electricity supply.", records,
             '<p>' + link(tool["url"], "See the captured Nova Scotia and Prince Edward Island readings in Grid Pulse") + '</p>',
-            extra_urls=["https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL])
+            extra_urls=["https://coolcode.ca/gridpulse/", "https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL])
