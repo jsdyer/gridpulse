@@ -47,4 +47,11 @@ jobs:
             gh workflow run refresh-ns.yml --ref main
             exit 0
           fi
-          gh workflow run pages.yml --ref main
+          # A transient dispatch error can follow a successful data push.
+          # Retry only the publication request so no observation is lost.
+          for delay in 0 10 30 60; do
+            sleep "$delay"
+            if gh workflow run pages.yml --ref main; then exit 0; fi
+          done
+          echo 'The capture is saved on main, but Pages dispatch failed.'
+          exit 1
