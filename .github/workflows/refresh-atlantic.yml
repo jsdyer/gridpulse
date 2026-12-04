@@ -21,10 +21,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Refresh Nova Scotia current report
-        id: ns
-        continue-on-error: true
-        run: python scripts/atlantic_power.py ns-points
       - name: Refresh PEI gauge archive
         id: pe
         continue-on-error: true
@@ -41,7 +37,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add web/data/atlantic/
           if ! git diff --cached --quiet; then
-            git commit -m 'Refresh Atlantic operator and gauge readings'
+            git commit -m 'Refresh PEI gauge readings'
             if ! git push origin HEAD:main; then
               git fetch --quiet origin main
               if [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD^)" ]; then exit 1; fi
@@ -52,7 +48,7 @@ jobs:
             gh workflow run pages.yml --ref main
           fi
       - name: Report incomplete sources
-        if: steps.ns.outcome == 'failure' || steps.pe.outcome == 'failure'
+        if: steps.pe.outcome == 'failure'
         run: |
           echo 'A source refresh failed. Its previous edition was retained.'
           exit 1

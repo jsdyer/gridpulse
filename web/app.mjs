@@ -18,34 +18,100 @@ function replaceOptions(select, options, value) {
   if (options.some(([key]) => key === value)) select.value = value;
 }
 
-function chart(rows, column, stats) {
-  const canvas = $("plot");
-  const ctx = canvas.getContext("2d");
-  const [w, h] = [canvas.width, canvas.height];
-  ctx.clearRect(0, 0, w, h);
-  if (!stats) return;
-  const first = chartTime(rows[0][0]);
-  const last = chartTime(rows.at(-1)[0]);
-  const margin = 14;
-  const range = stats.max - stats.min;
-  const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
-  ctx.fillStyle = ink;
-  ctx.globalAlpha = 0.22;
-  for (let i = 0; i <= 4; i++) ctx.fillRect(margin, margin + i * (h - margin * 2) / 4, w - margin * 2, 1);
-  ctx.globalAlpha = 1;
-  for (const [when, readings] of rows) {
-    const value = readings[column];
-    const time = chartTime(when);
-    if (!Number.isFinite(value) || !Number.isFinite(time)) continue;
-    const x = margin + (last === first ? 0.5 : (time - first) / (last - first)) * (w - margin * 2);
-    const y = h - margin - (range ? (value - stats.min) / range : 0.5) * (h - margin * 2);
-    ctx.beginPath();
-    ctx.arc(x, y, 2.8, 0, 2 * Math.PI);
-    ctx.fill();
+function examples(province) {
+  const box = $("examples");
+  box.replaceChildren();
+  box.hidden = province.id !== "ns";
+  if (box.hidden) return;
+  const archive = province.archive;
+  const lead = document.createElement("p");
+  lead.textContent = feed.value === "point"
+    ? `Only individual snapshots are saved here. For an hour-by-hour view, open the load archive below. It has ${number.format(archive.count)} readings from ${archive.first} to ${archive.last}.`
+    : "Explore Nova Scotia by time scale. The latest date varies by source.";
+  box.append(lead);
+  for (const [title,source,day,column] of [
+    ["Latest hourly day · "+archive.last,"archive",archive.last,0],
+    ["Highest saved hourly load · "+archive.peak,"archive",archive.peak,0],
+    ["Full hourly history","archive","",0],
+    ["Daily demand peaks","peaks","",0],
+    ["Wind by month since "+province.extra.wind.rows[0][0],"wind","",0],
+    ["Wind snapshots","point","",1],
+    ["Load snapshots","point","",0]
+  ]) {
+    const a = document.createElement("a");
+    a.textContent = title;
+    const params = new URLSearchParams({series:"ns",source,metric:column});
+    if (day) params.set("date",day);
+    a.href = "?"+params+"#calculator";
+    box.append(a);
   }
 }
 
-function show() {
+function inspect() {
+  const row = selected[Number($("cursor").value)];
+  const column = Number(metric.value);
+  $("reading").textContent = row ? row[0]+" · "+current.columns[column]+" · "+
+    (Number.isFinite(row[1][column]) ? number.format(row[1][column]) : "Unreported") : "";
+  $("cursor").setAttribute("aria-valuetext",$("reading").textContent);
+}
+
+function chart(rows, column, stats) {
+  const canvas = $("plot");
+  const w = Math.max(240,canvas.clientWidth), h = 260;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = w*ratio;
+  canvas.height = h*ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio,ratio);
+  if (!stats) return;
+  const first = chartTime(rows[0][0]), last = chartTime(rows.at(-1)[0]);
+  const left = 75, right = w-10, top = 18, bottom = h-38;
+  const span = stats.max-stats.min || Math.max(1,Math.abs(stats.max)*.1);
+  const low = stats.max === stats.min ? stats.min-span/2 : stats.min;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+  const x = when => left + (last === first ? .5 : (chartTime(when)-first)/(last-first))*(right-left);
+  const y = value => bottom-(value-low)/span*(bottom-top);
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = ink;
+  ctx.textAlign = "right";
+  for (let i=0;i<=4;i++) {
+    const v=low+i*span/4;
+    ctx.globalAlpha=.18;
+    ctx.fillRect(left,y(v),right-left,1);
+    ctx.globalAlpha=1;
+    ctx.fillText(number.format(v),left-7,y(v)+4,left-10);
+  }
+  const sameDay=rows[0][0].slice(0,10)===rows.at(-1)[0].slice(0,10);
+  const tick=s=>sameDay && s.length>10 ? s.slice(11) : s.slice(0,10);
+  ctx.fillText(tick(rows.at(-1)[0]),right,h-12);
+  ctx.textAlign="left";
+  if (rows.length>1) ctx.fillText(tick(rows[0][0]),left,h-12);
+  ctx.globalAlpha=rows.length>1000 ? .28 : 1;
+  for (const [when, readings] of rows) {
+    const value=readings[column];
+    if (!Number.isFinite(value)) continue;
+    ctx.beginPath();
+    ctx.arc(x(when),y(value),rows.length>1000 ? 1 : 3.6,0,2*Math.PI);
+    ctx.fill();
+  }
+  const row=rows[Number($("cursor").value)];
+  if (row) {
+    ctx.globalAlpha=1;
+    ctx.fillStyle="#d47b30";
+    ctx.fillRect(x(row[0]),top,1.5,bottom-top);
+    if (Number.isFinite(row[1][column])) {
+      ctx.beginPath();
+      ctx.arc(x(row[0]),y(row[1][column]),6,0,2*Math.PI);
+      ctx.fill();
+      ctx.strokeStyle=ink;
+      ctx.stroke();
+    }
+  }
+}
+
+let limit=48;
+function show(keep=false) {
+  if (keep !== true) limit=48;
   if (!current) return;
   const column = Number(metric.value);
   selected = dayRows(current, date.value);
@@ -56,6 +122,10 @@ function show() {
   $("range").textContent = selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
   $("plot").setAttribute("aria-label", caption.textContent);
   $("plot").hidden = !stats;
+  $("inspect").hidden=!stats;
+  $("cursor").max=Math.max(0,selected.length-1);
+  if (keep !== true) $("cursor").value=$("cursor").max;
+  inspect();
   chart(selected, column, stats);
 
   const table = $("table");
@@ -68,12 +138,13 @@ function show() {
     header.append(cell);
   }
   const body = table.createTBody();
-  for (const [when, values] of selected.slice(-48).reverse()) {
+  for (const [when, values] of selected.slice(-limit).reverse()) {
     const row = body.insertRow();
     row.insertCell().textContent = when;
     for (const value of values) row.insertCell().textContent = Number.isFinite(value) ? number.format(value) : "Unreported";
   }
-  $("row-count").textContent = selected.length > 48 ? "Showing the last 48 observations. The CSV includes the complete selection." : "";
+  $("more").hidden=selected.length<=limit;
+  $("row-count").textContent = selected.length > limit ? `Showing the latest ${limit} observations. The CSV includes the complete selection.` : "";
   $("export").disabled = !selected.length;
 }
 
@@ -82,6 +153,7 @@ function changeSeries(dateValue = "", feedValue = "", metricValue = "") {
   if (!province) return;
   const sources = [["point", province.label]];
   if (province.archive) sources.push(["archive", province.archive.label]);
+  for (const [key,extra] of Object.entries(province.extra || {})) sources.push([key,extra.label]);
   replaceOptions(feed, sources, feedValue || province.defaultFeed || "point");
   feed.disabled = sources.length < 2;
   changeFeed(province, dateValue, metricValue);
@@ -92,7 +164,8 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   metric.disabled = true;
   date.disabled = true;
   $("export").disabled = true;
-  $("plot").hidden = true;
+  $("plot").hidden = $("inspect").hidden = $("more").hidden = true;
+  examples(province);
   $("table").replaceChildren();
   $("caption").textContent = "Loading observations…";
   $("range").textContent = "";
@@ -102,7 +175,7 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   $("source").textContent = province.publisher;
   $("context").textContent = "";
   try {
-    let data = province;
+    let data = province.extra?.[feed.value] || province;
     if (feed.value === "archive") {
       const path = province.archive.path;
       if (!archives.has(path)) archives.set(path, fetch(new URL(path, import.meta.url)).then(response => {
@@ -117,10 +190,15 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
     if (token === request) $("caption").textContent = error.message;
     return;
   }
-  $("retrieved").textContent = "Source checked " + current.checked_at.slice(0, 10) + " UTC.";
+  $("retrieved").textContent = (current.annualFiles ? "Recent files checked " : "Source checked ") + current.checked_at.slice(0,16).replace("T"," ") + " UTC. Latest saved observation · "+current.rows.at(-1)[0]+".";
+  if (current.annualFiles) $("retrieved").textContent += " Earlier annual files and their capture dates are in the Nova Scotia guide.";
   replaceOptions(metric, current.columns.map((title, index) => [String(index), title]), presetMetric);
   const days = [...new Set(current.rows.map(([when]) => when.slice(0, 10)))].reverse();
-  replaceOptions(date, [["", "All captured dates"], ...days.map(day => [day, day])], presetDate);
+  const years=[...new Set(days.map(d=>d.slice(0,4)))];
+  const months=[...new Set(days.filter(d=>d.length>7).map(d=>d.slice(0,7)))];
+  replaceOptions(date, [["","All captured dates"],...years.map(year=>[year,"Year · "+year]),
+    ...months.map(month=>[month,"Month · "+month]),...days.map(day=>[day,day])],presetDate);
+  if (presetDate && !date.value) $("retrieved").textContent += " The requested date is unavailable. Showing all saved dates.";
   metric.disabled = false;
   date.disabled = false;
   $("context").textContent = current.note;
@@ -132,6 +210,29 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   show();
 }
 
+$("more").addEventListener("click",()=>{ limit+=48; show(true); });
+function highlight() {
+  if (!current || !selected?.length) return;
+  inspect();
+  const column=Number(metric.value);
+  chart(selected,column,extent(selected,column));
+}
+$("cursor").addEventListener("input",highlight);
+window.addEventListener("resize",highlight);
+$("plot").addEventListener("click",event=>{
+  const fraction=(event.offsetX-75)/Math.max(1,$("plot").clientWidth-85);
+  const start=chartTime(selected[0][0]);
+  const target=start+fraction*(chartTime(selected.at(-1)[0])-start);
+  let best=Infinity;
+  selected.forEach(([when,values],i)=>{
+    const diff=Math.abs(chartTime(when)-target);
+    if (Number.isFinite(values[Number(metric.value)]) && diff<best) {
+      best=diff;
+      $("cursor").value=i;
+    }
+  });
+  highlight();
+});
 for (const node of [date, metric]) node.addEventListener("change", show);
 dataset.addEventListener("change", () => { changeSeries(); saveFilters(); });
 feed.addEventListener("change", () => { changeSeries("", feed.value); saveFilters(); });
@@ -160,7 +261,10 @@ try {
   documentData = await result.json();
   replaceOptions(dataset, documentData.series.map(item => [item.id, item.name]), preset.get("series"));
   $("retrieved").textContent = `Source snapshot retrieved ${documentData.captured.slice(0, 10)} UTC.`;
-  changeSeries(preset.get("date"), preset.get("source"), preset.get("metric"));
+  // Older links could specify a saved point date or wind column without naming the feed.
+  const legacy = dataset.value==="ns" && (preset.get("metric")==="1" ||
+    documentData.series.find(s=>s.id==="ns").rows.some(([when])=>when.startsWith(preset.get("date") || "never")));
+  changeSeries(preset.get("date"), preset.get("source") || (legacy ? "point" : ""), preset.get("metric"));
 } catch (error) {
   $("retrieved").textContent = error.message;
 }

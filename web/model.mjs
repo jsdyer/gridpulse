@@ -9,6 +9,7 @@ export function extent(rows, column) {
 }
 
 export function chartTime(label) {
+  if (/^\d{4}-\d{2}$/.test(label)) return Date.parse(label+"-01T00:00:00Z");
   const hourEnding = /^(\d{4}-\d{2}-\d{2}) HE (\d{2})$/.exec(label);
   if (hourEnding) return Date.parse(hourEnding[1] + "T00:00:00Z") + Number(hourEnding[2]) * 3600000;
   // Operator local labels are plotted on their stated clock axis.

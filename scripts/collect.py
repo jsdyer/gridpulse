@@ -66,6 +66,27 @@ class TableRows(HTMLParser):
             self.row = None
 
 
+def historic_peaks(markup, report_day):
+    # Parse only the historic table. The following forecast uses identical columns.
+    match = re.search(r"Five Day Historic Peak Demand.*?(<table\b.*?</table>)", markup, re.I | re.S)
+    if not match:
+        raise ValueError("Missing historical peak table")
+    table = TableRows()
+    table.feed(match[1])
+    peaks = []
+    for row in table.rows:
+        if len(row) != 2 or not re.match(r"^\d{1,2}-", row[0]):
+            continue
+        stamp = datetime.strptime(row[0], "%d-%b-%y %H:%M").isoformat(timespec="minutes")
+        value = float(row[1].replace(",", ""))
+        if stamp[:10] >= report_day or not 0 <= value < float("inf"):
+            raise ValueError("Invalid historic peak")
+        peaks.append([stamp, [value]])
+    if not peaks:
+        raise ValueError("No historical peaks")
+    return peaks
+
+
 def ns_series():
     markup = read(NS).decode("utf-8")
     stamp = re.search(r"Last Updated:\s*<i>([^<]+)</i>", markup)
@@ -78,6 +99,7 @@ def ns_series():
     return {"id": "ns", "name": "Nova Scotia", "source": NS, "publisher": "Nova Scotia Power",
             "note": "Two-minute averages. The time is the operator’s published local clock time.",
             "columns": ["Net load (MW)", "Wind generation (MW)"],
+            "peaks": historic_peaks(markup, checked[:10]),
             "rows": [[checked, [values["Net Load"], values["Wind Generation"]]]]}
 
 

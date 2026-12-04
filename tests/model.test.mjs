@@ -14,3 +14,10 @@ test("preserves hour endings and raw observation columns", () => {
   assert.equal(chartTime("2026-11-28T09:12"), Date.parse("2026-11-28T09:12:00Z"));
   assert.match(csv([["2026-11-28 HE 24", [0]]], ["Load (MW)"]), /"2026-11-28 HE 24","0"$/);
 });
+
+test("monthly wind uses calendar spacing and year/month selections retain original labels", () => {
+  assert.equal(chartTime("2024-03")-chartTime("2024-02"),29*86400000);
+  const rows=[["2024-02",[0]],["2024-03",[50]],["2025-01",[22]]];
+  assert.deepEqual(dayRows({rows},"2024"),rows.slice(0,2));
+  assert.deepEqual(dayRows({rows},"2024-02"),rows.slice(0,1));
+});

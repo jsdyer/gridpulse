@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Explore Nova Scotia and PEI electricity load and wind, compare monthly energy received and generated, and inspect BC Hydro hourly load.",
+  "description": "Explore Nova Scotia hourly electricity demand, daily peaks and wind history, PEI gauges, BC Hydro load and Canadian monthly generation.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -12,7 +12,10 @@
     "PEI",
     "energy imports",
     "electricity supply",
-    "grid demand"
+    "grid demand",
+    "hourly load",
+    "peak demand",
+    "wind generation"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -21,8 +24,8 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Nova Scotia Power supplies hourly net load and two-minute reports. An independent archive preserves PEI’s provincial gauges. Statistics Canada reports monthly generation and supply in MWh. BC Hydro supplies hourly load.",
-    "cadence": "Atlantic point and gauge checks daily. Federal and Nova Scotia hourly archives checked monthly.",
+    "detail": "Nova Scotia Power publishes hourly load, daily peaks and current conditions. An independent archive preserves PEI gauges. Statistics Canada reports monthly energy in MWh. BC Hydro supplies hourly load.",
+    "cadence": "Nova Scotia snapshots scheduled hourly, PEI gauges daily, recent hourly files and federal series monthly. Earlier annual files are saved separately.",
     "probes": [
       {
         "label": "Nova Scotia load and wind reports",
@@ -53,7 +56,7 @@
         }
       },
       {
-        "label": "Nova Scotia hourly load archive",
+        "label": "Nova Scotia hourly load (recent files checked)",
         "url": "https://coolcode.ca/gridpulse/data/atlantic/ns-hourly-status.json",
         "path": [
           "checked_at"

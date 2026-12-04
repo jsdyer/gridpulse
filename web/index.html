@@ -23,18 +23,21 @@
         <div><label for="series">Province</label><select id="series"></select></div>
         <div><label for="feed">Data source</label><select id="feed"></select></div>
         <div><label for="metric">Measurement</label><select id="metric"></select></div>
-        <div><label for="date">Observation date</label><select id="date"></select></div>
+        <div><label for="date">Year, month or date</label><select id="date"></select></div>
       </form>
+      <nav id="examples" aria-label="Explore Nova Scotia" hidden></nav>
       <p id="context">BC Hydro hourly load and captured Nova Scotia and PEI load and wind observations.</p>
       <p id="retrieved" role="status">Loading the published observations…</p>
       <figure>
         <figcaption id="caption"></figcaption>
         <canvas id="plot" width="1000" height="255" role="img" hidden></canvas>
+        <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><output id="reading" for="cursor"></output></div>
         <p id="range"></p>
       </figure>
       <p><a id="source" href="https://energy-information.canada.ca/en/resources/high-frequency-electricity-data">Open publisher’s data</a> <a id="doi" hidden>Dataset citation</a></p>
       <div class="table-scroll"><table id="table"></table></div>
       <p id="row-count"></p>
+      <button type="button" id="more" hidden>Show 48 earlier readings</button>
       <div class="actions"><button type="button" id="export" disabled>Download observations as CSV</button></div>
     </section>
     <!-- common-use-links -->

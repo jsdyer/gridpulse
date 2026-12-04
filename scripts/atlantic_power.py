@@ -54,9 +54,9 @@ def ns_hourly(data):
         value=number(row[2])
         if value is None:
             continue
-        stamp=datetime.strptime(row[1].strip(),'%Y-%m-%d %H:%M')
+        stamp=datetime.strptime(row[1].strip(),'%m/%d/%Y %H:%M' if '/' in row[1] else '%Y-%m-%d %H:%M')
         label=f'{stamp:%Y-%m-%d} HE {stamp.hour or 24:02}'
-        if label in observations:
+        if label in observations and observations[label]!=[value]:
             raise ValueError('Duplicate NS hourly label')
         observations[label]=[value]
     return sorted(observations.items())
@@ -147,12 +147,24 @@ def refresh(key):
         fresh=ns_series()
         original=json.loads((ROOT/'web/data/series.json').read_text())
         previous=dict(next(s for s in original['series'] if s['id']=='ns')['rows'])
-        if path.exists():
-            previous.update(dict(json.loads(path.read_text())['rows']))
+        old=json.loads(path.read_text()) if path.exists() else {}
+        previous.update(dict(old.get('rows',[])))
+        if previous and fresh['rows'][-1][0]<max(previous):
+            raise ValueError('Operator returned a stale timestamp')
+        peaks={stamp[:10]:[stamp,values] for stamp,values in old.get('peaks',[])}
+        peaks.update({stamp[:10]:[stamp,values] for stamp,values in fresh['peaks']})
+        fresh['peaks']=sorted(peaks.values())
         previous.update(dict(fresh['rows']))
-        fresh.update(label='Captured two-minute reports',rows=sorted(previous.items())[-2200:])
+        fresh.update(label='Captured two-minute reports',rows=sorted(previous.items()))
     elif key=='ns-hourly':
         fresh=ns_archive()
+        if path.exists():
+            old=json.loads(path.read_text())['rows']
+            if fresh['rows'][-1][0]<old[-1][0]:
+                raise ValueError('Older hourly report')
+            # Keep completed years when the two rolling publisher files advance.
+            first_year=fresh['rows'][0][0][:4]
+            fresh['rows']=[r for r in old if r[0][:4]<first_year]+fresh['rows']
     elif key=='pe-archive':
         fresh={'label':'Provincial gauge archive','source':PEI_ARCHIVE,'publisher':'PEI Electricity Data archive',
                'note':'Independent archive of provincial gauges, usually 15 minutes apart. Times are archive clock labels. The utility-scale solar figure includes battery charge and discharge. Net-metered production is outside the provincial gauges. Gaps are retained.',

@@ -44,3 +44,10 @@ figure { margin: 1rem 0; }
 figcaption { font-weight: 700; }
 canvas { display: block; width: 100%; margin-block: .5rem; border: 1px solid var(--line); }
 #range { margin: .4rem 0; }
+#examples { margin: 1rem 0; padding: .85rem; border-left: 4px solid #68954a; background: var(--paper); }
+#examples p { margin: 0 0 .5rem; }
+#examples a { display: inline-block; padding: .45rem .65rem; margin: .15rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--surface); }
+#reading { display: block; font-weight: 650; font-variant-numeric: tabular-nums; }
+#plot { height: 260px; cursor: crosshair; }
+#cursor { padding: 0; }
+.panels > div { min-width: 0; }
