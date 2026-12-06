@@ -7,8 +7,10 @@ Start with Nova Scotia’s hourly load archive and open the day with the highest
  Statistics Canada reports generation from all classes of producer. The total and its component series overlap. Older turbine categories and newer fuel aggregates can cover the same production. Compare a single series over time and use the published total for a provincial total. Blank observations are omitted.
 The Ontario monthly generation summary compares output in MWh with the same month one year earlier and links to IESO’s hourly demand in MW.
 Choose two provinces or territories and one month to compare published generation and its share of each local total. See the Quebec and BC hydro comparison for August 2026. Missing series display a dash and the original status flags follow the MWh figures.
-The [Ontario transmission calculator](https://coolcode.ca/gridpulse/ontario-transmission-rates/) moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional.
+The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional.
 <!-- /coolcode:guide -->
+
+[Ontario transmission calculator](https://coolcode.ca/gridpulse/ontario-transmission-rates/)
 
 [Quebec and BC hydro comparison for August 2026](https://coolcode.ca/gridpulse/monthly-generation/quebec-bc-hydro-2026-08/)
 
