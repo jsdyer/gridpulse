@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Explore NS, PEI and BC grid demand, wind observations and Canadian monthly generation. Try Ontario’s transmission charges for a factory.",
+  "description": "Explore NS, PEI and BC grid demand, wind observations and Canadian monthly generation. Explore Ontario factory transmission bills and five peak hours that set Global Adjustment shares.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -18,7 +18,9 @@
     "wind generation",
     "Ontario",
     "industrial electricity",
-    "transmission rates"
+    "transmission rates",
+    "Global Adjustment",
+    "Ontario five peaks"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -27,7 +29,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Nova Scotia Power publishes hourly load, daily peaks and current conditions. An independent archive preserves PEI gauges. Statistics Canada reports monthly energy in MWh. BC Hydro supplies hourly load. The factory example uses the Ontario Energy Board’s January 2026 transmission rates.",
+    "detail": "Nova Scotia Power publishes hourly load, daily peaks and current conditions. An independent archive preserves PEI gauges. Statistics Canada reports monthly energy in MWh. BC Hydro supplies hourly load. The factory example uses the Ontario Energy Board’s January 2026 transmission rates. A separate replay uses IESO peak hours and July to October 2026 provincial costs.",
     "cadence": "Nova Scotia snapshots scheduled hourly, PEI gauges daily, recent hourly files and federal series monthly. Earlier annual files are saved separately. Ontario transmission rates are a fixed 2026 edition.",
     "probes": [
       {

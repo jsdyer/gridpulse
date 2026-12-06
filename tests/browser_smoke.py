@@ -37,15 +37,35 @@ def main():
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                for width in (390, 1280):
+                for width in (320, 390, 1280):
                     page.set_viewport_size({"width": width, "height": 844})
                     page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/")
                     transmission(page)
                     page.screenshot(path=str(screenshots / f"transmission-{width}.png"), full_page=True)
+                    peaks(page)
                 assert not errors, errors
                 browser.close()
         finally:
             server.shutdown()
+
+
+def peaks(page):
+    page.locator('a[href="../ontario-five-peaks/"]').first.click()
+    expect(page.locator('link[rel=canonical]')).to_have_attribute(
+        'href', 'https://coolcode.ca/gridpulse/ontario-five-peaks/')
+    expect(page.locator('#saving')).to_have_text('$1,309,151.79 less')
+    page.locator('[data-hits="0"]').click()
+    expect(page.locator('#saving')).to_have_text('$0.00 less')
+    page.locator('[data-hour="3"]').click()
+    expect(page.locator('#math')).to_contain_text('15 MWh moved')
+    page.fill('#base', '2')
+    expect(page.locator('#error')).to_be_visible()
+    expect(page.locator('#result')).to_be_hidden()
+    page.fill('#base', '30')
+    page.goto(page.locator('#share').get_attribute('href'))
+    expect(page.locator('#base')).to_have_value('30')
+    expect(page.locator('#count')).to_contain_text('1 of 5')
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
 
 
 def transmission(page):

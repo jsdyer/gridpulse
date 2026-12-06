@@ -29,7 +29,8 @@ class BuildTests(unittest.TestCase):
         build(self.root)
         page = (self.root / "dist/index.html").read_text()
         self.assertIn('&lt;img', page)
-        self.assertNotIn('<img', page)
+        self.assertNotIn('<img src=x', page)
+        self.assertNotIn('onerror="bad()"', page)
         self.assertNotIn('{{', page)
         self.assertIn('href="./style.css"', page)
         self.assertFalse((self.root / "dist/private.txt").exists())
@@ -94,6 +95,7 @@ class BuildTests(unittest.TestCase):
         route = "ontario-transmission-rates/"
         for source in ("index.html", "monthly-generation/ontario/index.html", "sitemap.xml"):
             self.assertIn(route, (site / source).read_text())
+            self.assertIn("ontario-five-peaks/", (site / source).read_text())
         page = (site / route / "index.html").read_text()
         for item in ("$217,800", "$198,630", "$121,950", "EB-2025-0232", "Schedule B", "tool-metrics.js"):
             self.assertIn(item, page)

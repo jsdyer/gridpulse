@@ -1,0 +1,12 @@
+#lab .panels{margin-top:1rem;align-items:start}
+#dates{display:grid;gap:.45rem}
+#dates button{text-align:left;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.35rem;background:linear-gradient(to right,#ffcb71 var(--load),#fff1d7 var(--load));color:#102f30;border:1px solid #776754}
+#dates button[aria-pressed=true]{background:linear-gradient(to right,#83d7b9 var(--load),#e1f6ed var(--load));border-color:#256753}
+#saving{display:block;font-size:clamp(1.55rem,3.5vw,2.45rem);color:#c4ed89;line-height:1.18;margin-top:.6rem}
+#compare{font-size:1.12rem;font-weight:bold}
+.rail{height:.6rem;background:#355253;overflow:hidden;border-radius:.25rem}
+.rail i{height:100%;display:block;background:#ffcb71}
+#after{background:#83d7b9}
+#monthly{margin-top:1.2rem}
+#error,#expired{padding:.7rem;background:#fff1d7;color:#623318}
+@media(max-width:400px){main>table{font-size:.77rem}main>table th,main>table td{padding:.36rem .12rem}}

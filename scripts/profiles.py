@@ -46,4 +46,5 @@ def publish_profiles(stage, tool):
             '<p>' + link(tool["url"], "See the captured Nova Scotia and Prince Edward Island readings in Grid Pulse") + '</p>',
             extra_urls=["https://coolcode.ca/gridpulse/", "https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL]
             + (["https://coolcode.ca/gridpulse/ontario-transmission-rates/"]
-               if (stage / "ontario-transmission-rates/index.html").exists() else []))
+               if (stage / "ontario-transmission-rates/index.html").exists() else [])
+            + (["https://coolcode.ca/gridpulse/ontario-five-peaks/"] if (stage / "ontario-five-peaks/index.html").exists() else []))

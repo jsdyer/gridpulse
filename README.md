@@ -7,8 +7,14 @@ Start with Nova Scotia’s hourly load archive and open the day with the highest
  Statistics Canada reports generation from all classes of producer. The total and its component series overlap. Older turbine categories and newer fuel aggregates can cover the same production. Compare a single series over time and use the published total for a provincial total. Blank observations are omitted.
 The Ontario monthly generation summary compares output in MWh with the same month one year earlier and links to IESO’s hourly demand in MW.
 Choose two provinces or territories and one month to compare published generation and its share of each local total. See the Quebec and BC hydro comparison for August 2026. Missing series display a dash and the original status flags follow the MWh figures.
-The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional.
+The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional. In a separate replay, move its load away from five published peak hours and see how this changes four months of Class A Global Adjustment.
 <!-- /coolcode:guide -->
+
+## Ontario five peaks
+
+[Replay the five peak hours](https://coolcode.ca/gridpulse/ontario-five-peaks/). The tower mark now identifies Grid Pulse throughout the site. The calculator uses a dated four-month example and no visitor data service. IESO ranks hours using Ontario demand. Sum the separate Total MWh column for the denominator. From the components page take Total GA in millions for months in the corresponding billing year. Multiply each monthly amount by the factor rounded to eight decimals. The comparison fixes system data and excludes operating costs.
+
+The existing monthly workflow checks these five totals and the four cost cells, warning on source changes or outages. The page marks the billing year historical after June 2027. To revise, review the linked IESO pages and regulation, then update scripts/check_peaks.py, common-pages/ontario-five-peaks.html, web/transmission/peak-model.mjs, labels and date guard in peaks.mjs, cross-links, README, tool metadata and tests together. Keep old dated examples identifiable. Recheck the hub quiz when changing the example. Run the ordinary build and checks below.
 
 [Ontario transmission calculator](https://coolcode.ca/gridpulse/ontario-transmission-rates/)
 

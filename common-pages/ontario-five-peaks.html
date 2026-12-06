@@ -1,0 +1,58 @@
+<!doctype html><html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontario’s five peak hours and Class A Global Adjustment calculator | Grid Pulse</title>
+<meta name="description" content="{{DESCRIPTION}}"><link rel="icon" href="../transmission/tower.svg">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../transmission/panel.css"><link rel="stylesheet" href="../transmission/peaks.css">
+<script type="module" src="../transmission/peaks.mjs"></script>{{VISIT_COUNTER}}</head>
+<body data-tool-id="{{TOOL_ID}}"><header><a href="../">← Grid Pulse</a><a href="../ontario-transmission-rates/">Transmission calculator</a><a href="https://coolcode.ca/">CoolCode.ca</a></header>
+<main><div class="edition"><img src="../transmission/tower.svg" width="36" height="36" alt="">Ontario · Five peaks · CAD</div>
+<h1>Can five hours change a factory’s bill by $1.3 million?</h1>
+<p class="intro">Yes, in this example. Five hours in summer 2025 set an industrial customer’s share of a provincial electricity charge for an entire year starting in July 2026. Try moving production away from those hours.</p>
+<p id="expired" hidden>This billing period has ended. Explore the historical example below.</p>
+{{COMMITMENTS}}
+<section id="lab" hidden>
+<h2>Which peaks did the factory catch?</h2>
+<p>Imagine a factory drawing 20 MW. It can move a 15 MW process to a quieter hour. Choose the peaks it predicted correctly. A shift on a day that misses all five has no effect here.</p>
+<div class="actions"><button data-hits="0">Miss all five</button><button data-hits="1">Catch one</button><button data-hits="5">Catch all five</button></div>
+<div id="error" role="alert" hidden>Enter 0 to 1,000 MW with up to three decimal places. The movable load cannot exceed the normal draw.</div>
+<div class="panels">
+<div id="dates" role="group" aria-label="Toggle reduced demand in each peak hour, 2025, Eastern Standard Time">
+<button data-hour="1">Jun 23 · 18–19 <span></span></button>
+<button data-hour="2">Jun 24 · 18–19 <span></span></button>
+<button data-hour="3">Jul 24 · 16–17 <span></span></button>
+<button data-hour="4">Jul 28 · 15–16 <span></span></button>
+<button data-hour="5">Aug 11 · 17–18 <span></span></button>
+<small>2025 · Eastern Standard Time. Add one hour for Ontario daylight time. Bars show factory demand remaining in that hour.</small>
+</div>
+<div class="meter" id="result" aria-live="polite" aria-atomic="true">
+<b id="count"></b><strong id="saving"></strong><p>Estimated Global Adjustment for July–October 2026, the four published months used here.</p>
+<p id="compare"></p><small>Without shifting</small><div class="rail"><i id="before"></i></div><small>With your shifts</small><div class="rail"><i id="after"></i></div>
+<p id="math"></p>
+</div></div>
+<div class="panels settings"><label>Normal draw in each peak hour (MW)<input type="number" id="base" value="20" min="0" max="1000" step=".001" required></label>
+<label>Load to move for the whole hour (MW)<input type="number" id="shift" value="15" min="0" max="1000" step=".001" required></label></div>
+<a id="share">Link to this factory example</a>
+<div id="monthly" class="table-scroll" role="region" tabindex="0" aria-label="Monthly cost breakdown"><table>
+<caption>Multiply each Ontario total by the factory’s share. All amounts in Canadian dollars.</caption>
+<thead><tr><th>2026</th><th>Ontario total</th><th>Without shifting</th><th>With shifts</th></tr></thead>
+<tbody><tr><th>July</th><td>$460.55M</td><td></td><td></td></tr><tr><th>August</th><td>$486.70M</td><td></td><td></td></tr><tr><th>September</th><td>$611.51M</td><td></td><td></td></tr><tr><th>October</th><td>$576.33M</td><td></td><td></td></tr></tbody></table></div>
+</section>
+<h2>Why do five hours matter?</h2>
+<p>Ontario’s Global Adjustment (GA) helps cover electricity system costs, including the gap between market earnings and contracted payments. A participating Class A customer pays a share of each month’s total. That share, called the peak demand factor, normally stays fixed for twelve bills. Class B customers use a different calculation.</p>
+<p>From May 1, 2025 through April 30, 2026, the system operator ranked peak demand hours on five different days. The resulting shares apply from July 2026 through June 2027. The hard part for a factory is guessing those hours before the rankings are final.</p>
+<table><caption>Five published hours and the energy totals used to divide the charge. Ontario ranks hours by demand, which can differ from the adjusted energy shown here.</caption>
+<thead><tr><th>Rank</th><th>Date in 2025</th><th>Hour ending (EST)</th><th>System MWh</th></tr></thead>
+<tbody><tr><td>1</td><td>Jun 24</td><td>19</td><td>23,845.600</td></tr>
+<tr><td>2</td><td>Aug 11</td><td>18</td><td>24,116.452</td></tr>
+<tr><td>3</td><td>Jun 23</td><td>19</td><td>24,600.740</td></tr>
+<tr><td>4</td><td>Jul 24</td><td>17</td><td>24,897.773</td></tr>
+<tr><td>5</td><td>Jul 28</td><td>16</td><td>24,856.712</td></tr></tbody></table>
+<h2>Follow the dollars</h2>
+<p>At 20 MW for each of five full hours, the factory uses 100 MWh. Divide by 122,317.277 MWh and round the share to eight decimal places. The result is 0.00081755. Moving 15 MW out of every peak leaves 25 MWh and a share of 0.00020439.</p>
+<p>Ontario’s published monthly totals for July through October sum to $2,135.09 million. Applying each factor month by month gives about <strong>$1,745,543 versus $436,391</strong> across those four months. The remaining eight months are outside this example.</p>
+<p>This replay holds the official hours, provincial energy totals and monthly costs fixed. A real shift could change the ranking or totals. Assume ordinary settled consumption with no special adjustments, supply agreements or eligibility changes. Actual bills can differ through rounding, losses and settlement revisions. Energy purchases, tax, equipment, shutdown costs and other charges are outside the comparison.</p>
+<p><a href="../ontario-transmission-rates/">Try moving one hour on a transmission bill</a>. That separate charge uses monthly demand rules. You can also <a href="../monthly-generation/ontario/">explore Ontario’s generation mix</a>.</p>
+<h2>Check the published figures</h2>
+<p>Fixed historical example reviewed 6 December 2026. See the Independent Electricity System Operator’s <a href="https://www.ieso.ca/Sector-Participants/Settlements/Global-Adjustment-and-Peak-Demand-Factor">peak hours and calculation</a>, <a href="https://www.ieso.ca/Sector-Participants/Settlements/Global-Adjustment-Components-and-Costs">Total GA row in millions</a>, <a href="https://www.ieso.ca/peaktracker">Peak Tracker</a> and <a href="https://www.ieso.ca/Sector-Participants/Settlements/Global-Adjustment-Class-A-Eligibility">Class A eligibility</a>. See also <a href="https://www.ontario.ca/laws/regulation/040429">Ontario Regulation 429/04</a>.</p>
+<p>Calculations run in your browser. A shared link includes the two loads and selected hours.</p></main>
+<footer><a href="{{SOURCE_URL}}">{{TITLE}} source code</a> · {{ISSUE_LINK}} · <a href="/connections/company-costs/">Try the business costs quiz</a></footer></body></html>

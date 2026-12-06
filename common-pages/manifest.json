@@ -3,5 +3,10 @@
     "slug": "ontario-transmission-rates",
     "title": "Ontario transmission charges for a factory",
     "description": "Move one hour of factory demand to see Ontario’s 2026 transmission charges in dollars. Compare peak timing, the 85% rule and who owns the transformer."
+  },
+  {
+    "slug": "ontario-five-peaks",
+    "title": "Ontario’s five peaks and Class A Global Adjustment",
+    "description": "Move factory demand out of Ontario’s five peak hours. See how summer 2025 usage changes four months of 2026 Global Adjustment charges at published costs."
   }
 ]

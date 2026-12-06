@@ -30,7 +30,7 @@ def render(stage):
           f'Hydraulic turbines supplied {q[5]:.2f}% of Quebec’s local generation and {b[5]:.2f}% of British Columbia’s.')
     url='../?'+escape(urlencode({'cmp-period':month,'cmp-a':regions[0],'cmp-b':regions[1]}))+'#compare'
     title='Quebec and BC hydroelectric generation in August 2026'
-    html=f'''<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · Grid Pulse</title><meta name="description" content="{escape(text,quote=True)}"><link rel="canonical" href="{PATH}"><link rel="stylesheet" href="../style.css"></head><body>
+    html=f'''<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · Grid Pulse</title><meta name="description" content="{escape(text,quote=True)}"><link rel="canonical" href="{PATH}"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../../transmission/tower.svg"></head><body>
 <header><a href="/">CoolCode</a><a href="../../">Grid Pulse</a></header><main><h1>{title}</h1><p class="intro">{escape(text)}</p>
 <p><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
 <div class="scroll"><table><caption>All classes of electricity producer · August 2026</caption><thead><tr><th>Province</th><th>Hydraulic turbine generation (MWh)</th><th>All generation (MWh)</th><th>Hydro share</th><th>Source status flags</th></tr></thead><tbody>{''.join(body)}</tbody></table></div>
