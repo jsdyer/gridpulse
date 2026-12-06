@@ -7,7 +7,7 @@
   <title>Canadian Electricity Demand and Supply by Province and Territory · CoolCode</title>
   <link rel="icon" href="./transmission/tower.svg">
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs?v=3"></script>
+  <script type="module" src="./app.mjs?v=5"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -15,21 +15,27 @@
   <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">{{TITLE}} source &amp; instructions ↗</a></header>
   <main id="main">
     <div style="display:flex;align-items:center;gap:.7rem;font-weight:bold"><img src="./transmission/tower.svg" alt="" width="52" height="52">Grid Pulse</div>
-    <h1>Electricity by province and territory</h1>
+    <h1>Electricity across Canada</h1>
     <p class="intro">{{DESCRIPTION}}</p>
     {{COMMITMENTS}}
+    <!-- national-summary -->
     <section>
       <h2>Explore the grid</h2>
       <p>Every region has monthly supply in MWh. Hourly demand in MW is available for BC, Alberta, Ontario, Quebec, New Brunswick and Nova Scotia. PEI and Newfoundland have snapshots. Dates and coverage vary by operator.</p>
       <form id="calculator" class="panels">
-        <div><label for="series">Province or territory</label><select id="series"></select></div>
+        <div><label for="series">Canada, province or territory</label><select id="series"></select></div>
         <div><label for="feed">Data source</label><select id="feed"></select></div>
         <div><label for="metric">Measurement</label><select id="metric"></select></div>
         <div><label for="date">Year, month or date</label><select id="date"></select></div>
       </form>
+      <a id="region-story" hidden></a>
       <figure>
         <figcaption id="caption"></figcaption>
-        <canvas id="plot" width="1000" height="255" role="img" hidden></canvas>
+        <div id="trend-controls" hidden>
+          <label class="inline"><input type="checkbox" id="trend" checked>Show best-fit line</label>
+          <p id="trend-summary" role="status"></p>
+        </div>
+        <canvas aria-describedby="trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
         <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><output id="reading" for="cursor"></output></div>
         <p id="range"></p>
       </figure>

@@ -4,6 +4,8 @@ from html import escape
 from urllib.parse import urlencode
 
 from atlantic_power import BALANCE_COLUMNS, REGIONS, TERRITORIES, write
+from national import national
+import producers
 from regional import META, check
 from result_pages import link, slug, table
 
@@ -65,6 +67,15 @@ def add_regions(stage,tool,records):
     by_id={item['id']:item for item in catalogue['series']}
     pages={entry[0]:entry for entry in records}
     grid=tool['url']
+    national_feed, record, summary = national(generation,checked,grid)
+    snapshot=read(stage/'monthly-generation/producers.json')
+    pages['canada']=record
+    canada=dict(id='ca',name='Canada',primary='generation',guide='records/canada/')
+    add_feed(stage,canada,'generation',national_feed)
+    add_feed(stage,canada,'producers',producers.feed(snapshot,'ca'))
+    catalogue['series'].append(canada)
+    index=stage/'index.html'
+    index.write_text(index.read_text().replace('<!-- national-summary -->', '<p class="country"><strong>Across Canada</strong> · '+escape(summary)+' <a href="./records/canada/">Compare sources, provinces and the last 12 months →</a></p>'))
     for key,name in REGIONS.items():
         url=grid+'?series='+key
         monthly=supply(balance,key)
@@ -76,12 +87,13 @@ def add_regions(stage,tool,records):
         else:item=by_id[key]
         item['guide']='records/'+slug(name)+'/'
         add_feed(stage,item,'supply',monthly)
+        add_feed(stage,item,'producers',producers.feed(snapshot,key))
         if output:
             # Keep legacy NS wind links, adding flags to the chart and export.
             add_feed(stage,item,'wind',output)
         intro=f"{name} has monthly supply figures from {monthly['rows'][0][0]} through {monthly['rows'][-1][0]}."
         title=name+' electricity supply and generation'
-        body=''
+        body=producers.northern(snapshot,key,grid) if key in ('nu','nt') else ''
         if key in META:
             power=operator(folder/'regional',key)
             add_feed(stage,item,primary,power)
@@ -127,6 +139,6 @@ def add_regions(stage,tool,records):
             note='NB Power reports hourly average flow on this connection. Positive means electricity flowed into '+
                  REGIONS[key]+' from New Brunswick. Negative means the reverse. This measures only the connection. '
                  'Atlantic clock offsets distinguish the repeated fall hour in source order.'))
-    catalogue['series'].sort(key=lambda item:(item['id']!='bc',item['name']))
+    catalogue['series'].sort(key=lambda item:(item['id']!='bc',item['id']!='ca',item['name']))
     write(folder/'series.json',catalogue)
     return list(pages.values())

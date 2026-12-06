@@ -3,6 +3,7 @@
 Explore electricity supply and wind generation across all ten provinces and three territories. Inspect hourly demand where available, select dates and export the readings.
 
 <!-- coolcode:guide -->
+Open the Canada comparison for the biggest changes by province and generation source over a month or 12 months. Try Nunavut in October 2024 or the Northwest Territories in September 2026. Choose **Who generated it?** to separate utilities from industrial generators. The optional dashed trend fits the reported dots and leaves unknown readings out.
 Choose any province or territory for monthly electricity supply and wind generation. For hourly flows, choose New Brunswick and select the PEI or Nova Scotia connection. Positive readings leave New Brunswick. Compare hourly demand in six provincial archives, checking the dates and grid boundaries beside each chart. Newfoundland snapshots cover the island only.
 Start with Nova Scotia’s hourly load archive and open the day with the highest saved reading. Switch to actual daily peaks, monthly wind energy or recent load and wind snapshots. Each snapshot averages two minutes and checks can be hours apart. Missing hours stay blank. Select a year, month or day, inspect a dot and export the full selection. PEI’s gauge archive usually samples every 15 minutes.
  Statistics Canada reports generation from all classes of producer. The total and its component series overlap. Older turbine categories and newer fuel aggregates can cover the same production. Compare a single series over time and use the published total for a provincial total. Blank observations are omitted.
@@ -10,6 +11,14 @@ The Ontario monthly generation summary compares output in MWh with the same mont
 Choose two provinces or territories and one month to compare published generation and its share of each local total. See the Quebec and BC hydro comparison for August 2026. Missing series display a dash and the original status flags follow the MWh figures.
 The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional. In a separate replay, move its load away from five published peak hours and see how this changes four months of Class A Global Adjustment.
 <!-- /coolcode:guide -->
+
+## National comparisons and producer classes
+
+The Canada guide compares Statistics Canada table 25-10-0015-01 with the same month one year earlier and the preceding two non-overlapping 12-month periods. A missing observation prevents a period sum. Use the published Canadian total and avoid counting biomass twice. Rankings use absolute MWh changes among comparable rows. The dated northern examples discuss plausible explanations separately from the measured change. Recheck those notes after revisions.
+
+The ordinary monthly refresh reads the same ZIP for all-producer generation and for web/monthly-generation/producers.json. To replay it set COOLCODE_SOURCE_CACHE to a directory containing grid.zip and run python scripts/refresh_feature.py. Keep the class names in scripts/producers.py aligned with the source. Unreported values stay blank. Producer class describes the generator, not the electricity customer.
+
+The chart uses an ordinary least-squares line against elapsed chart time with equal weight per reported observation. It spans only the first and last measured times. Irregular sampling, seasonal cycles and abrupt reporting changes can distort the slope. Use trend=0 to hide it in a shared link. The inspector and CSV contain observations only.
 
 ## Regional coverage and reproduction
 

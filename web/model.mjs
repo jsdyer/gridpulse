@@ -16,6 +16,30 @@ export function chartTime(label) {
   return Date.parse(/[Zz]|[+-]\d{2}:\d{2}$/.test(label) ? label : label + "Z");
 }
 
+// Ordinary least squares with one vote per reported dot. Centre the running
+// sums on the sample means so a short interval far from the Unix epoch is stable.
+export function bestFit(rows, column) {
+  let origin, first, last, count=0, meanTime=0, meanValue=0, variance=0, covariance=0;
+  for (const [label, readings] of rows) {
+    const value=readings[column];
+    if (!Number.isFinite(value)) continue;
+    const time=chartTime(label);
+    if (!Number.isFinite(time)) continue;
+    origin ??= time;
+    if (!first || time<first.time) first={label,time};
+    if (!last || time>last.time) last={label,time};
+    const t=time-origin, dt=t-meanTime, dv=value-meanValue;
+    count++;
+    meanTime+=dt/count;
+    meanValue+=dv/count;
+    variance+=dt*(t-meanTime);
+    covariance+=dt*(value-meanValue);
+  }
+  if (!(variance>0)) return null;
+  const predict=time=>meanValue+(time-origin-meanTime)*(covariance/variance);
+  return {count, start:first.label, end:last.label, from:predict(first.time), to:predict(last.time)};
+}
+
 export function csv(rows, columns, flags, credit="") {
   const cell = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
   const headers=flags ? columns.flatMap(c=>[c,c+" status"]) : columns;

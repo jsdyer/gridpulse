@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Chart electricity supply and wind generation in every province and territory. Explore local demand and power flows, or try the Ontario factory bill calculators.",
+  "description": "Compare Canadian electricity generation by source and region. Separate utilities from industrial generators, chart local demand and power flows, or try the Ontario factory bill calculators.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -31,7 +31,10 @@
     "Northwest Territories",
     "Nunavut",
     "electricity exports",
-    "interties"
+    "interties",
+    "industrial generation",
+    "Canadian electricity mix",
+    "utility generation"
   ],
   "icon": "history",
   "url": "/gridpulse/",

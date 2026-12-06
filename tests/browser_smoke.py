@@ -125,7 +125,17 @@ def exercise(page):
     with page.expect_download() as download:
         page.click("#export")
     assert download.value.suggested_filename.endswith("-observations.csv")
-    assert page.locator('#series option').count()==13
+    assert page.locator('#series option').count()==14
+    page.select_option('#series','ca')
+    expect(page.locator('#caption')).to_contain_text('Generated (MWh)')
+    page.select_option('#feed','producers')
+    expect(page.locator('#table thead')).to_contain_text('Other industries')
+    page.select_option('#series','nu')
+    expect(page.locator('#region-story')).to_have_attribute('href','records/nunavut/#shift')
+    page.select_option('#feed','producers')
+    page.select_option('#metric','2')
+    page.select_option('#date','2024')
+    expect(page.locator('#table tbody')).to_contain_text('2024-10')
     page.select_option('#series','nb')
     expect(page.locator('#caption')).to_contain_text('NB demand')
     page.select_option('#metric','2')
@@ -142,6 +152,22 @@ def exercise(page):
     expect(page.locator('#context')).to_contain_text('Labrador demand and export commitments are excluded')
     page.select_option('#series','nu')
     expect(page.locator('#table thead th')).to_have_count(3)
+    expect(page.locator('#trend')).to_be_checked()
+    expect(page.locator('#trend-summary')).to_contain_text('Gaps remain unknown')
+    with_line = page.locator('#plot').evaluate('c => c.toDataURL()')
+    page.uncheck('#trend')
+    assert 'trend=0' in page.url
+    assert page.locator('#plot').evaluate('c => c.toDataURL()') != with_line
+    page.reload()
+    expect(page.locator('#trend')).not_to_be_checked()
+    page.check('#trend')
+    assert 'trend=0' not in page.url
+    page.select_option('#date','2025-01')
+    expect(page.locator('#trend')).to_be_disabled()
+    expect(page.locator('#trend-summary')).to_contain_text('two different times')
+    page.select_option('#date','2025')
+    expect(page.locator('#trend')).to_be_enabled()
+    expect(page.locator('#trend-summary')).to_contain_text('2025-01')
     page.select_option('#feed','wind')
     expect(page.locator('#caption')).to_contain_text('Wind generation (MWh)')
     page.click('#guide')

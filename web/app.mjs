@@ -1,4 +1,4 @@
-import { chartTime, csv, dayRows, extent } from "./model.mjs?v=3";
+import { bestFit, chartTime, csv, dayRows, extent } from "./model.mjs?v=4";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 4 });
@@ -12,6 +12,30 @@ let request = 0;
 const archives = new Map();
 const feed = $("feed");
 const preset = new URL(location.href).searchParams;
+
+const trend = $("trend");
+trend.checked = preset.get("trend") !== "0";
+let fit;
+
+function describeFit() {
+  const summary=$("trend-summary");
+  trend.disabled=!fit;
+  summary.classList.toggle("fitted", Boolean(fit && trend.checked));
+  if (!fit) {
+    summary.textContent="A best-fit line needs readings at two different times.";
+    return;
+  }
+  if (!trend.checked) {
+    summary.textContent="Only reported dots are shown.";
+    return;
+  }
+  const units=current.columns[Number(metric.value)].match(/\(([^()]+)\)$/)?.[1] || "";
+  const rounded=v=>v.toLocaleString("en-CA",{maximumFractionDigits:Math.abs(v)>=100 ? 0 : 2});
+  const sample=fit.count===2 ? "Only two readings are available." :
+    "Each dot counts equally. Uneven sampling and seasons can affect the slope.";
+  summary.textContent="Fitted trend from about "+rounded(fit.from)+" "+units+" ("+fit.start+") to "+
+    rounded(fit.to)+" "+units+" ("+fit.end+"). Only dots are readings. Gaps remain unknown. "+sample;
+}
 
 function replaceOptions(select, options, value) {
   select.replaceChildren(...options.map(([key, title]) => new Option(title, key)));
@@ -66,20 +90,24 @@ function chart(rows, column, stats) {
   if (!stats) return;
   const first = chartTime(rows[0][0]), last = chartTime(rows.at(-1)[0]);
   const left = 75, right = w-10, top = 18, bottom = h-38;
-  const span = stats.max-stats.min || Math.max(1,Math.abs(stats.max)*.1);
-  const low = stats.max === stats.min ? stats.min-span/2 : stats.min;
+  const line = trend.checked && fit;
+  const min = line ? Math.min(stats.min,line.from,line.to) : stats.min;
+  const max = line ? Math.max(stats.max,line.from,line.to) : stats.max;
+  const span = max-min || Math.max(1,Math.abs(max)*.1);
+  const low = max === min ? min-span/2 : min;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
   const x = when => left + (last === first ? .5 : (chartTime(when)-first)/(last-first))*(right-left);
   const y = value => bottom-(value-low)/span*(bottom-top);
   ctx.font = "12px system-ui";
   ctx.fillStyle = ink;
   ctx.textAlign = "right";
+  const axis=new Intl.NumberFormat("en-CA",{maximumFractionDigits:Math.max(0,Math.min(6,Math.ceil(2-Math.log10(span))))});
   for (let i=0;i<=4;i++) {
     const v=low+i*span/4;
     ctx.globalAlpha=.18;
     ctx.fillRect(left,y(v),right-left,1);
     ctx.globalAlpha=1;
-    ctx.fillText(number.format(v),left-7,y(v)+4,left-10);
+    ctx.fillText(axis.format(v),left-7,y(v)+4,left-10);
   }
   const sameDay=rows[0][0].length>10 && rows[0][0].slice(0,10)===rows.at(-1)[0].slice(0,10);
   const tick=s=>sameDay ? s.slice(11,16) : s.slice(0,10);
@@ -93,6 +121,23 @@ function chart(rows, column, stats) {
     ctx.beginPath();
     ctx.arc(x(when),y(value),rows.length>1000 ? 1 : 3.6,0,2*Math.PI);
     ctx.fill();
+  }
+  if (line) {
+    ctx.save();
+    ctx.globalAlpha=1;
+    ctx.setLineDash([9,5]);
+    ctx.beginPath();
+    ctx.moveTo(x(line.start),y(line.from));
+    ctx.lineTo(x(line.end),y(line.to));
+    // A narrow halo keeps the dashes legible on dense hourly plots.
+    const style=getComputedStyle($("trend-controls"));
+    ctx.strokeStyle=style.getPropertyValue("--surface").trim();
+    ctx.lineWidth=4;
+    ctx.stroke();
+    ctx.strokeStyle=style.getPropertyValue("--trend").trim();
+    ctx.lineWidth=2.5;
+    ctx.stroke();
+    ctx.restore();
   }
   const row=rows[Number($("cursor").value)];
   if (row) {
@@ -123,6 +168,9 @@ function show(keep=false) {
   if (stats && title.startsWith("Flow to ")) caption.textContent += " · Positive flows leave New Brunswick.";
   $("range").textContent = selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
   $("plot").setAttribute("aria-label", caption.textContent);
+  fit = bestFit(selected,column);
+  describeFit();
+  $("trend-controls").hidden = !stats;
   $("plot").hidden = !stats;
   $("inspect").hidden=!stats;
   $("cursor").max=Math.max(0,selected.length-1);
@@ -156,6 +204,14 @@ function show(keep=false) {
 function changeSeries(dateValue = "", feedValue = "", metricValue = "") {
   const province = documentData.series.find(item => item.id === dataset.value);
   if (!province) return;
+  const note = $("region-story");
+  note.hidden = !["nu","nt","ca"].includes(province.id);
+  note.href = province.guide + (province.id === "ca" ? "" : "#shift");
+  note.textContent = ({
+    nu:"Why did Nunavut jump in October 2024? Compare industrial generators with utilities →",
+    nt:"Why did Northwest Territories generation fall in 2026? See who generated less →",
+    ca:"Which sources and provinces changed the national total? Compare the month and year →"
+  })[province.id] || "";
   $("guide").href=province.guide;
   $("guide").textContent=province.name+" guide";
   const sources = [[province.primary || "point", province.label]];
@@ -171,7 +227,7 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   metric.disabled = true;
   date.disabled = true;
   $("export").disabled = true;
-  $("plot").hidden = $("inspect").hidden = $("more").hidden = true;
+  $("trend-controls").hidden = $("plot").hidden = $("inspect").hidden = $("more").hidden = true;
   examples(province);
   $("table").replaceChildren();
   $("caption").textContent = "Loading observations…";
@@ -234,7 +290,13 @@ function highlight() {
   chart(selected,column,extent(selected,column));
 }
 $("cursor").addEventListener("input",highlight);
+trend.addEventListener("change",()=>{
+  describeFit();
+  highlight();
+  saveFilters();
+});
 window.addEventListener("resize",highlight);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",highlight);
 $("plot").addEventListener("click",event=>{
   const fraction=(event.offsetX-75)/Math.max(1,$("plot").clientWidth-85);
   const start=chartTime(selected[0][0]);
@@ -260,6 +322,8 @@ function saveFilters() {
     if (current && value) url.searchParams.set(key,value);
     else url.searchParams.delete(key);
   }
+  if (trend.checked) url.searchParams.delete("trend");
+  else url.searchParams.set("trend","0");
   history.replaceState(null, "", url);
 }
 for (const control of [date, metric]) control.addEventListener("change", saveFilters);
