@@ -56,12 +56,16 @@ canvas { display: block; width: 100%; margin-block: .5rem; border: 1px solid var
 #calculator{scroll-margin-top:1rem}
 #calculator select{width:100%;max-width:100%;min-height:44px;text-overflow:ellipsis}
 
-#trend-controls { --trend: #086b9b; }
+#trend-controls { --curve: #167453; --trend: #8645a0; }
 #trend-controls label { margin: .25rem 0 0; cursor: pointer; }
-#trend { width: 1.15rem; height: 1.15rem; margin: 0 .55rem 0 0; accent-color: var(--trend); }
-#trend-summary { margin: 0 0 .65rem; font-size: .94rem; max-width: 76ch; overflow-wrap: anywhere; }
+#trend, #curve { width: 1.15rem; height: 1.15rem; margin: 0 .55rem 0 0; accent-color: var(--trend); }
+.line-options { display:flex; flex-wrap:wrap; gap:.1rem 1.4rem; margin-bottom:.4rem; }
+.line-options span { display:inline-block; width:1.7rem; margin-right:.45rem; border-top:3px solid var(--curve); }
+.line-options #trend + span { border-top:3px dashed var(--trend); }
+#curve { accent-color:var(--curve); }
+#curve-summary, #trend-summary { margin: 0 0 .65rem; font-size: .94rem; max-width: 76ch; overflow-wrap: anywhere; }
 #trend-summary.fitted::before { content: ""; display: inline-block; width: 2rem; margin-right: .45rem; vertical-align: middle; border-top: 3px dashed var(--trend); }
-@media (prefers-color-scheme: dark) { #trend-controls { --trend: #7ad8ff; } }
+@media (prefers-color-scheme: dark) { #trend-controls { --curve: #86e6b6; --trend: #e1acff; } }
 
 .country, #region-story:not([hidden]) { display:block; padding:.85rem 1rem; border-left:.3rem solid var(--muted); background:var(--surface); }
 #region-story:not([hidden]) { margin:1rem 0; background:var(--paper); }

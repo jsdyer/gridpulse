@@ -6,8 +6,8 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <title>Canadian Electricity Demand and Supply by Province and Territory · CoolCode</title>
   <link rel="icon" href="./transmission/tower.svg">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script type="module" src="./app.mjs?v=6"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -32,10 +32,14 @@
       <figure>
         <figcaption id="caption"></figcaption>
         <div id="trend-controls" hidden>
-          <label class="inline"><input type="checkbox" id="trend" checked>Show best-fit line</label>
+          <div class="line-options">
+            <label class="inline"><input type="checkbox" id="curve" checked><span aria-hidden="true"></span>Follow the readings</label>
+            <label class="inline"><input type="checkbox" id="trend"><span aria-hidden="true"></span>Overall trend</label>
+          </div>
+          <p id="curve-summary" role="status"></p>
           <p id="trend-summary" role="status"></p>
         </div>
-        <canvas aria-describedby="trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
+        <canvas aria-describedby="curve-summary trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
         <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><output id="reading" for="cursor"></output></div>
         <p id="range"></p>
       </figure>

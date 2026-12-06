@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bestFit, chartTime, csv, dayRows, extent } from "../web/model.mjs";
+import { readingCurve, bestFit, chartTime, csv, dayRows, extent } from "../web/model.mjs";
 
 test("filters by observation day and keeps zero while excluding missing data", () => {
   const rows = [["2026-11-28T01:00Z", [0]], ["2026-11-28T02:00Z", [null]], ["2026-11-29T01:00Z", [5]]];
@@ -47,4 +47,25 @@ test("all reported dots influence the fit, including the repeated Atlantic hour"
   assert.equal(bestFit(rows.slice(0,2),0).to,3);
   assert.equal(bestFit([rows[0],rows[0]],0),null);
   assert.equal(bestFit(rows.slice(0,1),0),null);
+});
+
+test("curve passes through observations, turns at peaks and never invents extremes",()=>{
+  const rows=[2,9,4,4,6].map((v,i)=>["2026-0"+(i+1),[v]]);
+  const path=readingCurve(rows,0);
+  assert.equal(path.length,4);
+  path.forEach(([x,y,c,d,e,f,end,z],i)=>{
+    assert.deepEqual([x,y,end,z],[chartTime(rows[i][0]),rows[i][1][0],chartTime(rows[i+1][0]),rows[i+1][1][0]]);
+    assert.ok(x<c && c<e && e<end);
+    for(const v of [d,f]) assert.ok(v>=Math.min(y,z) && v<=Math.max(y,z));
+  });
+  assert.equal(path[0][5],9);
+  assert.equal(path[1][3],9);
+});
+
+test("missing readings and long gaps break the curve",()=>{
+  assert.deepEqual(readingCurve([["2026-01",[0]],["2026-03",[3]]],0),[]);
+  assert.deepEqual(readingCurve([["2026-01",[0]],["2026-02",[null]],["2026-03",[3]]],0),[]);
+  const hourly=[0,1,2,8,9].map(i=>["2026-01-01T0"+i+":00Z",[i]]);
+  assert.equal(readingCurve(hourly,0).length,3);
+  assert.deepEqual(readingCurve([],0),[]);
 });

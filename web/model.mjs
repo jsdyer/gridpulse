@@ -16,6 +16,38 @@ export function chartTime(label) {
   return Date.parse(/[Zz]|[+-]\d{2}:\d{2}$/.test(label) ? label : label + "Z");
 }
 
+// Shape-preserving cubic Hermite segments in elapsed time. Limit both controls
+// to the interval between adjacent observations, including at local extrema.
+export function readingCurve(rows, column) {
+  const points=rows.map(([label,v])=>[chartTime(label),v[column]]);
+  const steps=[];
+  for(let i=1;i<points.length;i++){
+    const dt=points[i][0]-points[i-1][0];
+    if(dt>0) steps.push(dt);
+  }
+  steps.sort((a,b)=>a-b);
+  const monthly=rows[0]?.[0].length===7;
+  const maxGap=monthly ? 32*86400000 : 1.6*steps[Math.floor((steps.length-1)/2)];
+  const slope=points.map(([x,y],i)=>{
+    if(!i || !Number.isFinite(y)) return null;
+    const [prev,value]=points[i-1], dt=x-prev;
+    return Number.isFinite(value) && dt>0 && dt<=maxGap ? (y-value)/dt : null;
+  });
+  function tangent(a,b){
+    if(a===null || a===undefined) return b;
+    if(b===null || b===undefined) return a;
+    return Math.sign(a)===Math.sign(b) ? Math.sign(a)*Math.min(Math.abs(a),Math.abs(b)) : 0;
+  }
+  const segments=[];
+  for(let i=1;i<points.length;i++){
+    if(slope[i]===null) continue;
+    const [x,y]=points[i-1], [end,z]=points[i], third=(end-x)/3;
+    segments.push([x,y,x+third,y+third*tangent(slope[i-1],slope[i]),
+      end-third,z-third*tangent(slope[i],slope[i+1]),end,z]);
+  }
+  return segments;
+}
+
 // Ordinary least squares with one vote per reported dot. Centre the running
 // sums on the sample means so a short interval far from the Unix epoch is stable.
 export function bestFit(rows, column) {

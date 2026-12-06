@@ -152,11 +152,23 @@ def exercise(page):
     expect(page.locator('#context')).to_contain_text('Labrador demand and export commitments are excluded')
     page.select_option('#series','nu')
     expect(page.locator('#table thead th')).to_have_count(3)
+    expect(page.locator('#curve')).to_be_checked()
+    expect(page.locator('#trend')).not_to_be_checked()
+    curved = page.locator('#plot').evaluate('c => c.toDataURL()')
+    page.uncheck('#curve')
+    assert 'curve=0' in page.url
+    assert page.locator('#plot').evaluate('c => c.toDataURL()') != curved
+    page.reload()
+    expect(page.locator('#curve')).not_to_be_checked()
+    page.check('#curve')
+    page.check('#trend')
+    assert 'trend=1' in page.url and 'curve=0' not in page.url
+    page.reload()
     expect(page.locator('#trend')).to_be_checked()
     expect(page.locator('#trend-summary')).to_contain_text('Gaps remain unknown')
     with_line = page.locator('#plot').evaluate('c => c.toDataURL()')
     page.uncheck('#trend')
-    assert 'trend=0' in page.url
+    assert 'trend=' not in page.url
     assert page.locator('#plot').evaluate('c => c.toDataURL()') != with_line
     page.reload()
     expect(page.locator('#trend')).not_to_be_checked()

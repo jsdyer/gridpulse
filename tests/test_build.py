@@ -32,7 +32,7 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn('<img src=x', page)
         self.assertNotIn('onerror="bad()"', page)
         self.assertNotIn('{{', page)
-        self.assertIn('href="./style.css"', page)
+        self.assertIn('href="./style.css?v=6"', page)
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 

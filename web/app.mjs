@@ -1,4 +1,4 @@
-import { bestFit, chartTime, csv, dayRows, extent } from "./model.mjs?v=4";
+import { readingCurve, bestFit, chartTime, csv, dayRows, extent } from "./model.mjs?v=5";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 4 });
@@ -14,11 +14,18 @@ const feed = $("feed");
 const preset = new URL(location.href).searchParams;
 
 const trend = $("trend");
-trend.checked = preset.get("trend") !== "0";
+const curve=$("curve");
+curve.checked=preset.get("curve")!=="0";
+trend.checked=preset.get("trend")==="1";
+let segments=[];
 let fit;
 
 function describeFit() {
   const summary=$("trend-summary");
+  curve.disabled=!segments.length;
+  $("curve-summary").textContent=curve.checked && segments.length
+    ? "The solid curve follows the dots. Only the dots are measurements. Breaks mark missing values or unusually long gaps."
+    : fit && !segments.length ? "The readings are too far apart to join across the missing intervals." : "";
   trend.disabled=!fit;
   summary.classList.toggle("fitted", Boolean(fit && trend.checked));
   if (!fit) {
@@ -26,7 +33,7 @@ function describeFit() {
     return;
   }
   if (!trend.checked) {
-    summary.textContent="Only reported dots are shown.";
+    summary.textContent="";
     return;
   }
   const units=current.columns[Number(metric.value)].match(/\(([^()]+)\)$/)?.[1] || "";
@@ -96,7 +103,8 @@ function chart(rows, column, stats) {
   const span = max-min || Math.max(1,Math.abs(max)*.1);
   const low = max === min ? min-span/2 : min;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
-  const x = when => left + (last === first ? .5 : (chartTime(when)-first)/(last-first))*(right-left);
+  const tx = time => left + (last === first ? .5 : (time-first)/(last-first))*(right-left);
+  const x = when => tx(chartTime(when));
   const y = value => bottom-(value-low)/span*(bottom-top);
   ctx.font = "12px system-ui";
   ctx.fillStyle = ink;
@@ -114,12 +122,27 @@ function chart(rows, column, stats) {
   ctx.fillText(tick(rows.at(-1)[0]),right,h-12);
   ctx.textAlign="left";
   if (rows.length>1) ctx.fillText(tick(rows[0][0]),left,h-12);
+  if(curve.checked && segments.length) {
+    ctx.save();
+    ctx.strokeStyle=getComputedStyle($("trend-controls")).getPropertyValue("--curve").trim();
+    ctx.lineWidth=rows.length>1000 ? 1 : 2.4;
+    ctx.globalAlpha=rows.length>1000 ? .42 : 1;
+    ctx.beginPath();
+    let lastTime;
+    for(const [a,b,c,d,e,f,g,h] of segments) {
+      if(a!==lastTime) ctx.moveTo(tx(a),y(b));
+      ctx.bezierCurveTo(tx(c),y(d),tx(e),y(f),tx(g),y(h));
+      lastTime=g;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.globalAlpha=rows.length>1000 ? .28 : 1;
   for (const [when, readings] of rows) {
     const value=readings[column];
     if (!Number.isFinite(value)) continue;
     ctx.beginPath();
-    ctx.arc(x(when),y(value),rows.length>1000 ? 1 : 3.6,0,2*Math.PI);
+    ctx.arc(x(when),y(value),Math.max(1, Math.min(3.6, (right-left)/stats.count * 0.9)),0,2*Math.PI);
     ctx.fill();
   }
   if (line) {
@@ -168,6 +191,7 @@ function show(keep=false) {
   if (stats && title.startsWith("Flow to ")) caption.textContent += " · Positive flows leave New Brunswick.";
   $("range").textContent = selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
   $("plot").setAttribute("aria-label", caption.textContent);
+  segments = readingCurve(selected,column);
   fit = bestFit(selected,column);
   describeFit();
   $("trend-controls").hidden = !stats;
@@ -290,7 +314,7 @@ function highlight() {
   chart(selected,column,extent(selected,column));
 }
 $("cursor").addEventListener("input",highlight);
-trend.addEventListener("change",()=>{
+for(const control of [curve,trend]) control.addEventListener("change",()=>{
   describeFit();
   highlight();
   saveFilters();
@@ -322,8 +346,10 @@ function saveFilters() {
     if (current && value) url.searchParams.set(key,value);
     else url.searchParams.delete(key);
   }
-  if (trend.checked) url.searchParams.delete("trend");
-  else url.searchParams.set("trend","0");
+  if (trend.checked) url.searchParams.set("trend","1");
+  else url.searchParams.delete("trend");
+  if (curve.checked) url.searchParams.delete("curve");
+  else url.searchParams.set("curve","0");
   history.replaceState(null, "", url);
 }
 for (const control of [date, metric]) control.addEventListener("change", saveFilters);
