@@ -22,6 +22,10 @@ PEI_PROVINCE='https://www.princeedwardisland.ca/en/feature/renewable-energy-indi
 FEDERAL='https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001601'
 BALANCE_COLUMNS=['Total generation','Total receipts','Total deliveries','Total electricity available for use within specific geographic border']
 PROVINCES={'ns':'Nova Scotia','pe':'Prince Edward Island'}
+REGIONS={**PROVINCES,'bc':'British Columbia','ab':'Alberta','sk':'Saskatchewan','mb':'Manitoba',
+         'on':'Ontario','qc':'Quebec','nb':'New Brunswick','nl':'Newfoundland and Labrador',
+         'yt':'Yukon','nt':'Northwest Territories','nu':'Nunavut'}
+TERRITORIES={'yt','nt','nu'}
 
 
 def get(url,max_bytes):
@@ -114,8 +118,8 @@ def pei_rows(data):
 
 
 def balance_rows(data):
-    output={p:{} for p in PROVINCES}
-    by_name={name:p for p,name in PROVINCES.items()}
+    output={p:{} for p in REGIONS}
+    by_name={name:p for p,name in REGIONS.items()}
     with zipfile.ZipFile(io.BytesIO(data)) as z, io.TextIOWrapper(z.open('25100016.csv'),encoding='utf-8-sig') as f:
         for row in csv.DictReader(f):
             province=by_name.get(row['GEO'])
@@ -127,8 +131,9 @@ def balance_rows(data):
             month=output[province].setdefault(row['REF_DATE'],{})
             if component in month:raise ValueError('Duplicate monthly electricity component')
             month[component]=[int(row['VALUE']) if row['VALUE'] else None,row['STATUS']]
-    for history in output.values():
-        if not history or not all(set(row)==set(BALANCE_COLUMNS) for row in history.values()):
+    for code,history in output.items():
+        expected={BALANCE_COLUMNS[0],BALANCE_COLUMNS[-1]} if code in TERRITORIES else set(BALANCE_COLUMNS)
+        if not history or not all(set(row)==expected for row in history.values()):
             raise ValueError('Incomplete monthly balance')
     return output
 
@@ -177,7 +182,7 @@ def refresh(key):
     if path.exists():
         old=json.loads(path.read_text())
         if key=='balance':
-            if any(max(fresh['history'][p])<max(old['history'][p]) for p in PROVINCES):
+            if any(not previous.keys() <= fresh['history'][p].keys() for p,previous in old['history'].items()):
                 raise ValueError('Older Statistics Canada edition')
         elif fresh['rows'][-1][0]<old['rows'][-1][0]:
             raise ValueError('Publisher returned an older latest observation')

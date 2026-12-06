@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>BC, Nova Scotia and PEI Electricity Load and Wind · CoolCode</title>
+  <title>Canadian Electricity Demand and Supply by Province and Territory · CoolCode</title>
   <link rel="icon" href="./transmission/tower.svg">
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?v=3"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -15,35 +15,36 @@
   <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">{{TITLE}} source &amp; instructions ↗</a></header>
   <main id="main">
     <div style="display:flex;align-items:center;gap:.7rem;font-weight:bold"><img src="./transmission/tower.svg" alt="" width="52" height="52">Grid Pulse</div>
-    <h1>BC, Nova Scotia and PEI electricity load and wind data</h1>
+    <h1>Electricity by province and territory</h1>
     <p class="intro">{{DESCRIPTION}}</p>
     {{COMMITMENTS}}
-    <p><a href="./records/nova-scotia/">Nova Scotia load and wind</a> · <a href="./records/prince-edward-island/">PEI load, wind and electricity supply</a> · <a href="./records/">All provincial summaries</a></p>
-    <!-- common-use-links -->
     <section>
-      <h2>Explore provincial observations</h2>
+      <h2>Explore the grid</h2>
+      <p>Every region has monthly supply in MWh. Hourly demand in MW is available for BC, Alberta, Ontario, Quebec, New Brunswick and Nova Scotia. PEI and Newfoundland have snapshots. Dates and coverage vary by operator.</p>
       <form id="calculator" class="panels">
-        <div><label for="series">Province</label><select id="series"></select></div>
+        <div><label for="series">Province or territory</label><select id="series"></select></div>
         <div><label for="feed">Data source</label><select id="feed"></select></div>
         <div><label for="metric">Measurement</label><select id="metric"></select></div>
         <div><label for="date">Year, month or date</label><select id="date"></select></div>
       </form>
-      <nav id="examples" aria-label="Explore Nova Scotia" hidden></nav>
-      <p id="context">BC Hydro hourly load and captured Nova Scotia and PEI load and wind observations.</p>
-      <p id="retrieved" role="status">Loading the published observations…</p>
       <figure>
         <figcaption id="caption"></figcaption>
         <canvas id="plot" width="1000" height="255" role="img" hidden></canvas>
         <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><output id="reading" for="cursor"></output></div>
         <p id="range"></p>
       </figure>
-      <p><a id="source" href="https://energy-information.canada.ca/en/resources/high-frequency-electricity-data">Open publisher’s data</a> <a id="doi" hidden>Dataset citation</a></p>
+      <p class="regional-links"><a id="guide" href="./records/">Regional guide</a> · <a href="./records/">All regions and sources</a> · <a href="?series=nb&amp;source=hourly&amp;metric=2#calculator">New Brunswick to PEI flows</a> · <a href="?series=mb&amp;source=supply&amp;metric=2#calculator">Manitoba deliveries</a></p>
+      <nav id="examples" aria-label="Explore Nova Scotia" hidden></nav>
+      <p id="context">Choose a region and a measurement.</p>
+      <p id="retrieved" role="status">Loading the published observations…</p>
+      <p><a id="source" href="https://energy-information.canada.ca/en/resources/high-frequency-electricity-data">Open publisher’s data</a> <a id="doi" hidden>Dataset citation</a> <a id="licence" hidden>Hydro-Québec licence · CC BY-NC 4.0</a> <a id="files" hidden>Saved data and source file details (JSON)</a></p>
+      <div class="actions"><button type="button" id="export" disabled>Download observations as CSV</button></div>
       <div class="table-scroll"><table id="table"></table></div>
       <p id="row-count"></p>
       <button type="button" id="more" hidden>Show 48 earlier readings</button>
-      <div class="actions"><button type="button" id="export" disabled>Download observations as CSV</button></div>
     </section>
-    <aside aria-label="Coverage">Data shown are saved observations with different sampling intervals and time bases. The Atlantic guides link to source reports, archived readings in MW and monthly electricity supply in MWh.</aside>
+    <aside aria-label="Coverage">Data shown are saved observations with different sampling intervals and time bases. MW measures power. MWh measures energy over time. Operator boundaries, clock labels and treatment of losses differ. Compare like measures before drawing conclusions.</aside>
+  <!-- common-use-links -->
   <section><h2><a href="./monthly-generation/">Electricity generation by Canadian province and month</a></h2><p>Look up monthly electricity production in megawatt hours by province, territory and generation type.</p></section>
 <p><a href="./monthly-generation/ontario/">Compare Ontario electricity production by source and month</a></p></main>
   <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>

@@ -21,3 +21,10 @@ test("monthly wind uses calendar spacing and year/month selections retain origin
   assert.deepEqual(dayRows({rows},"2024"),rows.slice(0,2));
   assert.deepEqual(dayRows({rows},"2024-02"),rows.slice(0,1));
 });
+
+test("the repeated Atlantic hour stays separate and monthly exports retain missing flags",()=>{
+  assert.equal(chartTime("2026-11-01T01:00-04:00")-chartTime("2026-11-01T01:00-03:00"),3600000);
+  const data=csv([["2026-01",[0,null]]],["Generated","Received"],{"2026-01":["",".."]});
+  assert.match(data,/"Received status"/);
+  assert.match(data,/"0","","","\.\."$/);
+});

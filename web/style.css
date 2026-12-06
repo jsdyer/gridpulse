@@ -51,3 +51,7 @@ canvas { display: block; width: 100%; margin-block: .5rem; border: 1px solid var
 #plot { height: 260px; cursor: crosshair; }
 #cursor { padding: 0; }
 .panels > div { min-width: 0; }
+
+.regional-links a,#source,#files,#licence{display:inline-block;padding:.25rem .35rem .25rem 0}
+#calculator{scroll-margin-top:1rem}
+#calculator select{width:100%;max-width:100%;min-height:44px;text-overflow:ellipsis}

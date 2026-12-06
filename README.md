@@ -1,14 +1,28 @@
 # Grid Pulse
 
-Explore captured electricity data for British Columbia, Nova Scotia and Prince Edward Island. Inspect reported load and wind observations by province and date and export the selection.
+Explore electricity supply and wind generation across all ten provinces and three territories. Inspect hourly demand where available, select dates and export the readings.
 
 <!-- coolcode:guide -->
+Choose any province or territory for monthly electricity supply and wind generation. For hourly flows, choose New Brunswick and select the PEI or Nova Scotia connection. Positive readings leave New Brunswick. Compare hourly demand in six provincial archives, checking the dates and grid boundaries beside each chart. Newfoundland snapshots cover the island only.
 Start with Nova Scotia’s hourly load archive and open the day with the highest saved reading. Switch to actual daily peaks, monthly wind energy or recent load and wind snapshots. Each snapshot averages two minutes and checks can be hours apart. Missing hours stay blank. Select a year, month or day, inspect a dot and export the full selection. PEI’s gauge archive usually samples every 15 minutes.
  Statistics Canada reports generation from all classes of producer. The total and its component series overlap. Older turbine categories and newer fuel aggregates can cover the same production. Compare a single series over time and use the published total for a provincial total. Blank observations are omitted.
 The Ontario monthly generation summary compares output in MWh with the same month one year earlier and links to IESO’s hourly demand in MW.
 Choose two provinces or territories and one month to compare published generation and its share of each local total. See the Quebec and BC hydro comparison for August 2026. Missing series display a dash and the original status flags follow the MWh figures.
 The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional. In a separate replay, move its load away from five published peak hours and see how this changes four months of Class A Global Adjustment.
 <!-- /coolcode:guide -->
+
+## Regional coverage and reproduction
+
+[Browse all regions](https://coolcode.ca/gridpulse/records/). Statistics Canada table 25-10-0016-01 provides monthly generation and availability for all 13 regions. It also reports receipts and deliveries for the ten provinces. Table 25-10-0015-01 supplies wind generation. The graphs and exports retain available status flags. A blank is missing. A reported zero stays zero. The provincial series use different geographic boundaries and clocks. Do not add their peaks to estimate a simultaneous Canadian peak.
+
+- [Ontario](https://reports-public.ieso.ca/public/Demand/) uses the Ontario Demand column, with the original hour-ending labels in EST. The monthly job checks this year and last year.
+- [New Brunswick](https://tso.nbpower.com/Public/en/system_information_archive.aspx) supplies separate load, demand and five signed interface flows. The monthly job checks the last three completed months and retains older months. We interpret the source clock as Atlantic local time and assign the two fall offsets in file order. NA stays missing.
+- [Hydro-Québec](https://donnees.hydroquebec.com/explore/dataset/historique-demande-electricite-quebec/?flg=en-us) supplies historical hourly average demand. © Hydro-Québec, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The monthly check downloads the historical export, sorts and relabels its timestamps in Québec time and omits ambiguous duplicates. The initial edition through 2025 omitted 16 rows at eight duplicate instants. These operational measurements may change.
+- [AESO](https://www.aeso.ca/market/market-and-system-reporting/data-requests/planning-area-hourly-load-and-generation/) supplies the fixed 2025 planning area file. We sum ActLoad and Load separately across 42 distinct areas per MST hour, round to one decimal and leave an incomplete sum blank. Review the file layout, area count and year before extending this dated example.
+- [Newfoundland and Labrador Hydro](https://nlhydro.com/about-us/our-electricity-system/supply-and-demand/) publishes a clock-labelled island reading including system losses. We check hourly and retain distinct source times. The page supplies no UTC offset, so two readings with the same clock label cannot be distinguished. The full province has a separate monthly series.
+- Manitoba, Saskatchewan and the territories have monthly coverage here. Missing operator histories and unavailable feeds are never filled with monthly averages.
+
+Run `python scripts/regional.py CODE` for on, nb, qc, ab or nl. Add `--backfill` for Ontario or New Brunswick to request files from January 2025. The collector writes validated JSON under `web/data/regional/`, compressed with gzip for the hourly archives. Each input records its link, check date and SHA-256 digest. The island snapshot keeps this detail for the latest input. Builds publish uncompressed chart files and per-source check summaries. The existing monthly and hourly workflows run independent updates and report failures after publishing successful sources. No additional schedule is required.
 
 ## Ontario five peaks
 

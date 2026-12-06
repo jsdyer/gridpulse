@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Explore NS, PEI and BC grid demand, wind observations and Canadian monthly generation. Explore Ontario factory transmission bills and five peak hours that set Global Adjustment shares.",
+  "description": "Chart electricity supply and wind generation in every province and territory. Explore local demand and power flows, or try the Ontario factory bill calculators.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -20,7 +20,18 @@
     "industrial electricity",
     "transmission rates",
     "Global Adjustment",
-    "Ontario five peaks"
+    "Ontario five peaks",
+    "New Brunswick",
+    "Quebec",
+    "Alberta",
+    "Saskatchewan",
+    "Manitoba",
+    "Newfoundland and Labrador",
+    "Yukon",
+    "Northwest Territories",
+    "Nunavut",
+    "electricity exports",
+    "interties"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -29,8 +40,8 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Nova Scotia Power publishes hourly load, daily peaks and current conditions. An independent archive preserves PEI gauges. Statistics Canada reports monthly energy in MWh. BC Hydro supplies hourly load. The factory example uses the Ontario Energy Board’s January 2026 transmission rates. A separate replay uses IESO peak hours and July to October 2026 provincial costs.",
-    "cadence": "Nova Scotia snapshots scheduled hourly, PEI gauges daily, recent hourly files and federal series monthly. Earlier annual files are saved separately. Ontario transmission rates are a fixed 2026 edition.",
+    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures.",
+    "cadence": "Nova Scotia and Newfoundland snapshots checked hourly, PEI gauges daily. Ontario, Quebec, New Brunswick, Nova Scotia hourly files and federal series checked monthly. Alberta covers 2025. BC and Ontario billing examples are dated captures.",
     "probes": [
       {
         "label": "Nova Scotia load and wind reports",
@@ -75,7 +86,7 @@
         }
       },
       {
-        "label": "Atlantic monthly energy supply",
+        "label": "Canadian monthly electricity supply",
         "url": "https://coolcode.ca/gridpulse/data/atlantic/balance-status.json",
         "path": [
           "checked_at"
@@ -86,6 +97,62 @@
             "months"
           ],
           "unit": "months per province"
+        }
+      },
+      {
+        "label": "Ontario hourly demand",
+        "url": "https://coolcode.ca/gridpulse/data/regional/on-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "hourly readings"
+        }
+      },
+      {
+        "label": "New Brunswick hourly demand and flows",
+        "url": "https://coolcode.ca/gridpulse/data/regional/nb-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "hourly readings"
+        }
+      },
+      {
+        "label": "Quebec hourly demand archive",
+        "url": "https://coolcode.ca/gridpulse/data/regional/qc-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "hourly readings"
+        }
+      },
+      {
+        "label": "Newfoundland island demand snapshots",
+        "url": "https://coolcode.ca/gridpulse/data/regional/nl-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "measurements"
+          ],
+          "unit": "snapshots"
         }
       }
     ]

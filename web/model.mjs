@@ -16,8 +16,10 @@ export function chartTime(label) {
   return Date.parse(/[Zz]|[+-]\d{2}:\d{2}$/.test(label) ? label : label + "Z");
 }
 
-export function csv(rows, columns) {
+export function csv(rows, columns, flags, credit="") {
   const cell = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
-  return [["Observation", ...columns], ...rows.map(([when, values]) => [when, ...values])]
+  const headers=flags ? columns.flatMap(c=>[c,c+" status"]) : columns;
+  return [["Observation", ...headers, ...(credit ? ["Attribution"] : [])], ...rows.map(([when, values]) =>
+    [when, ...(flags ? values.flatMap((v,i)=>[v,flags[when]?.[i]]) : values), ...(credit ? [credit] : [])])]
     .map(row => row.map(cell).join(",")).join("\r\n");
 }

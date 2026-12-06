@@ -1,4 +1,4 @@
-import { chartTime, csv, dayRows, extent } from "./model.mjs";
+import { chartTime, csv, dayRows, extent } from "./model.mjs?v=3";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 4 });
@@ -34,7 +34,7 @@ function examples(province) {
     ["Highest saved hourly load · "+archive.peak,"archive",archive.peak,0],
     ["Full hourly history","archive","",0],
     ["Daily demand peaks","peaks","",0],
-    ["Wind by month since "+province.extra.wind.rows[0][0],"wind","",0],
+    ["Wind by month since "+province.extra.wind.first,"wind","",0],
     ["Wind snapshots","point","",1],
     ["Load snapshots","point","",0]
   ]) {
@@ -81,8 +81,8 @@ function chart(rows, column, stats) {
     ctx.globalAlpha=1;
     ctx.fillText(number.format(v),left-7,y(v)+4,left-10);
   }
-  const sameDay=rows[0][0].slice(0,10)===rows.at(-1)[0].slice(0,10);
-  const tick=s=>sameDay && s.length>10 ? s.slice(11) : s.slice(0,10);
+  const sameDay=rows[0][0].length>10 && rows[0][0].slice(0,10)===rows.at(-1)[0].slice(0,10);
+  const tick=s=>sameDay ? s.slice(11,16) : s.slice(0,10);
   ctx.fillText(tick(rows.at(-1)[0]),right,h-12);
   ctx.textAlign="left";
   if (rows.length>1) ctx.fillText(tick(rows[0][0]),left,h-12);
@@ -117,8 +117,10 @@ function show(keep=false) {
   selected = dayRows(current, date.value);
   const stats = extent(selected, column);
   const title = current.columns[column];
+  const place = dataset.selectedOptions[0].text;
   const caption = $("caption");
-  caption.textContent = stats ? `${title} · ${number.format(stats.count)} measurements · ${number.format(stats.min)} to ${number.format(stats.max)}` : "No reported measurements in the selected window.";
+  caption.textContent = stats ? `${place} · ${title} · ${number.format(stats.count)} measurements · ${number.format(stats.min)} to ${number.format(stats.max)}` : "No reported measurements in the selected window.";
+  if (stats && title.startsWith("Flow to ")) caption.textContent += " · Positive flows leave New Brunswick.";
   $("range").textContent = selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
   $("plot").setAttribute("aria-label", caption.textContent);
   $("plot").hidden = !stats;
@@ -141,7 +143,10 @@ function show(keep=false) {
   for (const [when, values] of selected.slice(-limit).reverse()) {
     const row = body.insertRow();
     row.insertCell().textContent = when;
-    for (const value of values) row.insertCell().textContent = Number.isFinite(value) ? number.format(value) : "Unreported";
+    values.forEach((value,i)=>{
+      const flag=current.flags?.[when]?.[i];
+      row.insertCell().textContent=(Number.isFinite(value) ? number.format(value) : "Unreported")+(flag ? " ["+flag+"]" : "");
+    });
   }
   $("more").hidden=selected.length<=limit;
   $("row-count").textContent = selected.length > limit ? `Showing the latest ${limit} observations. The CSV includes the complete selection.` : "";
@@ -151,7 +156,9 @@ function show(keep=false) {
 function changeSeries(dateValue = "", feedValue = "", metricValue = "") {
   const province = documentData.series.find(item => item.id === dataset.value);
   if (!province) return;
-  const sources = [["point", province.label]];
+  $("guide").href=province.guide;
+  $("guide").textContent=province.name+" guide";
+  const sources = [[province.primary || "point", province.label]];
   if (province.archive) sources.push(["archive", province.archive.label]);
   for (const [key,extra] of Object.entries(province.extra || {})) sources.push([key,extra.label]);
   replaceOptions(feed, sources, feedValue || province.defaultFeed || "point");
@@ -174,10 +181,11 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   $("source").href = province.source;
   $("source").textContent = province.publisher;
   $("context").textContent = "";
+  $("doi").hidden=$("licence").hidden=$("files").hidden=true;
   try {
     let data = province.extra?.[feed.value] || province;
-    if (feed.value === "archive") {
-      const path = province.archive.path;
+    const path = feed.value === "archive" ? province.archive.path : data.path;
+    if (path) {
       if (!archives.has(path)) archives.set(path, fetch(new URL(path, import.meta.url)).then(response => {
         if (!response.ok) throw Error("The saved archive could not be loaded.");
         return response.json();
@@ -186,6 +194,14 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
     }
     if (request !== token) return;
     current = data;
+    if (path && data.inputs) {
+      $("files").href=path;
+      $("files").hidden=false;
+    }
+    if (data.licence) {
+      $("licence").href=data.licence;
+      $("licence").hidden=false;
+    }
   } catch(error) {
     if (token === request) $("caption").textContent = error.message;
     return;
@@ -248,7 +264,7 @@ function saveFilters() {
 }
 for (const control of [date, metric]) control.addEventListener("change", saveFilters);
 $("export").addEventListener("click", () => {
-  const url = URL.createObjectURL(new Blob([csv(selected, current.columns)], { type: "text/csv" }));
+  const url = URL.createObjectURL(new Blob([csv(selected, current.columns, current.flags, current.licence ? "© Hydro-Québec · "+current.licence+" · "+current.source+" · Local timestamps, ambiguous duplicates omitted" : "")], { type: "text/csv" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = `${dataset.value}-${feed.value}-observations.csv`;
@@ -259,7 +275,7 @@ try {
   const result = await fetch(new URL("data/series.json", import.meta.url));
   if (!result.ok) throw new Error("The saved observations could not be loaded.");
   documentData = await result.json();
-  replaceOptions(dataset, documentData.series.map(item => [item.id, item.name]), preset.get("series"));
+  replaceOptions(dataset, documentData.series.map(item => [item.id, item.name]).sort((a,b)=>a[1].localeCompare(b[1])), preset.get("series") || "bc");
   $("retrieved").textContent = `Source snapshot retrieved ${documentData.captured.slice(0, 10)} UTC.`;
   // Older links could specify a saved point date or wind column without naming the feed.
   const legacy = dataset.value==="ns" && (preset.get("metric")==="1" ||

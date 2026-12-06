@@ -27,7 +27,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Refresh Nova Scotia current report
+        id: ns
+        continue-on-error: true
         run: python scripts/atlantic_power.py ns-points
+      - name: Refresh Newfoundland island demand
+        id: nl
+        continue-on-error: true
+        run: python scripts/regional.py nl
       - name: Validate snapshots and build
         run: |
           python -m unittest discover -s tests
@@ -38,9 +44,9 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add web/data/atlantic/ns-points.json web/data/atlantic/ns-points-status.json
+          git add web/data/atlantic/ns-points.json web/data/atlantic/ns-points-status.json web/data/regional/nl.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Save Nova Scotia load, wind and observed daily peaks'
+          git commit -m 'Save Nova Scotia readings and Newfoundland island demand'
           if ! git push origin HEAD:main; then
             git fetch --quiet origin main
             if [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD^)" ]; then exit 1; fi
@@ -54,4 +60,10 @@ jobs:
             if gh workflow run pages.yml --ref main; then exit 0; fi
           done
           echo 'The capture is saved on main, but Pages dispatch failed.'
+          exit 1
+
+      - name: Report incomplete sources
+        if: steps.ns.outcome == 'failure' || steps.nl.outcome == 'failure'
+        run: |
+          echo 'A source refresh failed. Its previous edition was retained.'
           exit 1

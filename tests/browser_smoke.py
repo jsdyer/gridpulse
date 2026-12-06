@@ -125,6 +125,27 @@ def exercise(page):
     with page.expect_download() as download:
         page.click("#export")
     assert download.value.suggested_filename.endswith("-observations.csv")
+    assert page.locator('#series option').count()==13
+    page.select_option('#series','nb')
+    expect(page.locator('#caption')).to_contain_text('NB demand')
+    page.select_option('#metric','2')
+    page.select_option('#date','2026-11-01')
+    page.reload()
+    expect(page.locator('#caption')).to_contain_text('Flow to PEI')
+    expect(page.locator('#table tbody tr')).to_have_count(25)
+    assert 'leave New Brunswick' in page.inner_text('#context')
+    page.select_option('#series','qc')
+    expect(page.locator('#licence')).to_be_visible()
+    page.select_option('#series','nl')
+    expect(page.locator('#caption')).to_contain_text('Generated (MWh)')
+    page.select_option('#feed','island')
+    expect(page.locator('#context')).to_contain_text('Labrador demand and export commitments are excluded')
+    page.select_option('#series','nu')
+    expect(page.locator('#table thead th')).to_have_count(3)
+    page.select_option('#feed','wind')
+    expect(page.locator('#caption')).to_contain_text('Wind generation (MWh)')
+    page.click('#guide')
+    expect(page.locator('h1')).to_contain_text('Nunavut')
 
 
 

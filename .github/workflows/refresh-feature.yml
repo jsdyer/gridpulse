@@ -35,6 +35,18 @@ jobs:
         id: balance
         continue-on-error: true
         run: python scripts/atlantic_power.py balance
+      - name: Refresh Ontario hourly demand
+        id: on_archive
+        continue-on-error: true
+        run: python scripts/regional.py on
+      - name: Refresh New Brunswick hourly demand and flows
+        id: nb_archive
+        continue-on-error: true
+        run: python scripts/regional.py nb
+      - name: Refresh Quebec hourly demand archive
+        id: qc_archive
+        continue-on-error: true
+        run: python scripts/regional.py qc
       - name: Validate directory and build
         run: |
           python -m unittest discover -s tests
@@ -45,7 +57,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add web/monthly-generation/ web/data/atlantic/
+          git add web/monthly-generation/ web/data/atlantic/ web/data/regional/*.json.gz
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh official collection'
             if ! git push origin HEAD:main; then
@@ -58,7 +70,7 @@ jobs:
             gh workflow run pages.yml --ref main
           fi
       - name: Report incomplete sources
-        if: steps.generation.outcome == 'failure' || steps.hourly.outcome == 'failure' || steps.balance.outcome == 'failure'
+        if: steps.generation.outcome == 'failure' || steps.hourly.outcome == 'failure' || steps.balance.outcome == 'failure' || steps.on_archive.outcome == 'failure' || steps.nb_archive.outcome == 'failure' || steps.qc_archive.outcome == 'failure'
         run: |
           echo 'A source refresh failed. Its previous edition was retained.'
           exit 1
