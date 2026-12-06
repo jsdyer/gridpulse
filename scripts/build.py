@@ -96,6 +96,22 @@ def render_page(page, tool, asset_prefix):
     return add_search_metadata(page, tool)
 
 
+def add_tool_navigation(site):
+    """Include the shared finder on standalone pages that lack the hub header."""
+    script = '<script defer src="/assets/tool-finder.js" referrerpolicy="no-referrer"></script>'
+    shared = ("/assets/tool-metrics.js", "/assets/tool-layout.js", "/assets/page-views.js",
+              "/assets/tool-finder.js", "data-no-coolcode-layout")
+    for path in site.rglob("*.html"):
+        html = path.read_text(encoding="utf-8")
+        if any(marker in html for marker in shared):
+            continue
+        if re.search(r"""http-equiv\s*=\s*["']?refresh""", html, re.I):
+            continue
+        updated = re.sub(r"</head\s*>", script + "\n</head>", html, count=1, flags=re.I)
+        if updated != html:
+            path.write_text(updated, encoding="utf-8")
+
+
 def build(root=ROOT):
     tool = metadata(root)
     output = root / "dist"
@@ -134,6 +150,7 @@ def build(root=ROOT):
             configure_atlantic(stage)
             publish_profiles(stage, tool)
         (stage / ".nojekyll").touch()
+        add_tool_navigation(stage)
         if output.exists():
             shutil.rmtree(output)
         shutil.copytree(stage, output)
