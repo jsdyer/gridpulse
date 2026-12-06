@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,sys,unittest
+import hashlib,json,sys,unittest
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
@@ -40,6 +40,25 @@ class RegionalTests(unittest.TestCase):
         data=operator(ROOT/'web/data/regional','ab')
         self.assertEqual(len(data['rows']),8760)
         self.assertEqual(data['rows'][0],['2025-01-01T00:00',[10236.3,7122.3]])
+
+    def test_island_retries_missing_reading_and_keeps_only_verified_input(self):
+        missing=b'Churchill Falls Generation</h3><button>800 MW </button><p>AS OF <strong>12/6/2026 7:39 PM</strong>'
+        good=b'Current Island System Demand</h3><button>1402 MW </button><p>AS OF <strong>12/6/2026 7:40 PM</strong>'
+        with TemporaryDirectory() as tmp, patch.object(regional,'FOLDER',Path(tmp)), patch.object(regional,'sleep') as wait:
+            with patch.object(regional,'get',side_effect=[missing,good]):
+                regional.refresh('nl')
+            wait.assert_called_once_with(20)
+            path=Path(tmp)/'nl.json'
+            saved=path.read_bytes()
+            record=json.loads(saved)
+            self.assertEqual(record['rows'],[['2026-12-06T19:40',[1402]]])
+            self.assertEqual(record['inputs']['latest']['sha256'],hashlib.sha256(good).hexdigest())
+            wait.reset_mock()
+            with patch.object(regional,'get',return_value=missing) as request:
+                with self.assertRaises(regional.MissingIslandDemand):regional.refresh('nl')
+            self.assertEqual(request.call_count,3)
+            self.assertEqual([c.args[0] for c in wait.call_args_list],[20,60])
+            self.assertEqual(path.read_bytes(),saved)
 
     def test_island_rejects_older_report_without_touching_archive(self):
         def page(hour):

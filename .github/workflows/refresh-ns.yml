@@ -65,5 +65,10 @@ jobs:
       - name: Report incomplete sources
         if: steps.ns.outcome == 'failure' || steps.nl.outcome == 'failure'
         run: |
-          echo 'A source refresh failed. Its previous edition was retained.'
+          if [ "${{ steps.ns.outcome }}" = failure ]; then
+            echo '::error::Nova Scotia Power refresh failed. The previous edition was retained.'
+          fi
+          if [ "${{ steps.nl.outcome }}" = failure ]; then
+            echo '::error::Newfoundland island demand refresh failed. The previous edition was retained.'
+          fi
           exit 1

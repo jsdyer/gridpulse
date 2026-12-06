@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
+from time import sleep
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -99,14 +100,28 @@ def alberta(raw):
     return [[stamp.isoformat(timespec='minutes'),[None if None in values else round(math.fsum(values),1)
             for values in zip(*group.values())]] for stamp,group in sorted(groups.items())]
 
+class MissingIslandDemand(ValueError):
+    pass
+
 def island(raw):
     html=raw.decode()
     match=re.search(r'Current Island System Demand</h3>\s*<button>([\d,]+) MW\s*</button>\s*<p>AS OF <strong>([^<]+)',html,re.I)
-    if not match:raise ValueError('Missing island demand')
+    if not match:raise MissingIslandDemand('Missing Newfoundland island demand or its timestamp')
     stamp=datetime.strptime(match[2],'%m/%d/%Y %I:%M %p')
     value=int(match[1].replace(',',''))
     if not 0<value<10000:raise ValueError('Unexpected island demand')
     return [[stamp.isoformat(timespec='minutes'),[value]]]
+
+def island_snapshot(read):
+    # The utility can return a normal page without its live reading.
+    # Never substitute another MW figure from the generation sections.
+    for delay in (20,60,None):
+        try:
+            return island(read('latest',NL))
+        except MissingIslandDemand:
+            if delay is None:raise
+            print(f'No labelled Newfoundland island reading. Checking again in {delay} seconds.',flush=True)
+            sleep(delay)
 
 def check(key,rows):
     if not rows or not any(v[0] is not None for _,v in rows):raise ValueError('No usable demand data')
@@ -125,7 +140,9 @@ def refresh(key,backfill=False):
         inputs[period]=dict(url=url,sha256=hashlib.sha256(raw).hexdigest(),checked=now.date().isoformat())
         return raw
     if key=='nl':
-        new=island(read('latest',NL))
+        new=island_snapshot(read)
+        now=datetime.now(UTC)
+        inputs['latest']['checked']=now.date().isoformat()
         if old['rows'] and new[0][0]<old['rows'][-1][0]:raise ValueError('Older island clock')
         rows=[row for row in old['rows'] if row[0]!=new[0][0]]+new
     elif key=='ab':
