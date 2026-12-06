@@ -87,6 +87,18 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "collides"):
             build(self.root)
 
+    def test_transmission_discovery_and_worked_example(self):
+        shutil.copytree(ROOT / "common-pages", self.root / "common-pages")
+        build(self.root)
+        site = self.root / "dist"
+        route = "ontario-transmission-rates/"
+        for source in ("index.html", "monthly-generation/ontario/index.html", "sitemap.xml"):
+            self.assertIn(route, (site / source).read_text())
+        page = (site / route / "index.html").read_text()
+        for item in ("$217,800", "$198,630", "$121,950", "EB-2025-0232", "Schedule B", "tool-metrics.js"):
+            self.assertIn(item, page)
+        self.assertNotIn("{{", page)
+
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")
         with self.assertRaises(ValueError): metadata(self.root)

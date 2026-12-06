@@ -44,4 +44,6 @@ def publish_profiles(stage, tool):
     publish(stage, tool, "records", "Provincial electricity load histories and supply",
             "Explore BC Hydro load, Nova Scotia Power hourly and two-minute observations, PEI gauge history and official monthly Atlantic electricity supply.", records,
             '<p>' + link(tool["url"], "See the captured Nova Scotia and Prince Edward Island readings in Grid Pulse") + '</p>',
-            extra_urls=["https://coolcode.ca/gridpulse/", "https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL])
+            extra_urls=["https://coolcode.ca/gridpulse/", "https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL]
+            + (["https://coolcode.ca/gridpulse/ontario-transmission-rates/"]
+               if (stage / "ontario-transmission-rates/index.html").exists() else []))

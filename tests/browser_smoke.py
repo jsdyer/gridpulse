@@ -37,9 +37,38 @@ def main():
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
+                for width in (390, 1280):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/")
+                    transmission(page)
+                    page.screenshot(path=str(screenshots / f"transmission-{width}.png"), full_page=True)
+                assert not errors, errors
                 browser.close()
         finally:
             server.shutdown()
+
+
+def transmission(page):
+    page.locator('a[href="./ontario-transmission-rates/"]').click()
+    expect(page.locator('link[rel=canonical]')).to_have_attribute(
+        'href', 'https://coolcode.ca/gridpulse/ontario-transmission-rates/')
+    assert '929519' in page.locator('a[href*="CMWebDrawer"]').get_attribute('href')
+    assert '1 January 2026' in page.locator('main').inner_text()
+    expect(page.locator('#total')).to_have_text('$217,800.00')
+    page.locator('[data-time="10"]').click()
+    expect(page.locator('#total')).to_have_text('$198,630.00')
+    page.locator('[data-time="0"]').click()
+    expect(page.locator('#change')).to_contain_text('$95,850.00 less')
+    expect(page.locator('#hours .run')).to_have_attribute('title', '0:00 · 20,000 kW')
+    page.locator('#transformer').uncheck()
+    expect(page.locator('#total')).to_have_text('$52,550.00')
+    page.fill('#extra', '')
+    expect(page.locator('#total')).to_have_text('—')
+    page.fill('#extra', '25')
+    expect(page.locator('#total')).to_have_text('$62,850.00')
+    page.locator('#reset').click()
+    expect(page.locator('#total')).to_have_text('$217,800.00')
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
 
 
 def exercise(page):

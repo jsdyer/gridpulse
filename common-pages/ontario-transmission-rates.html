@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ontario electricity transmission rates calculator (2026) | Grid Pulse</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="icon" href="../transmission/tower.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../transmission/panel.css">
+  <script type="module" src="../transmission/panel.mjs"></script>
+  {{VISIT_COUNTER}}
+</head>
+<body data-tool-id="{{TOOL_ID}}">
+<header><a href="../">← Grid Pulse</a><a href="https://coolcode.ca/">CoolCode.ca</a></header>
+<main>
+  <div class="edition"><img src="../transmission/tower.svg" width="36" height="36" alt="">Ontario · 2026 rate order · CAD</div>
+  <h1>How much does a factory pay to use Ontario’s power grid?</h1>
+  <p class="intro">One hour can change a month’s transmission charges by <strong>$95,850</strong> in this example. The factory draws 5 megawatts around the clock and switches on a 15 MW furnace for one hour. What if the crew waits until midnight?</p>
+  {{COMMITMENTS}}
+  <p id="older" hidden>This calculator keeps the 2026 rates. Check the <a href="#sources">Ontario Energy Board</a> for later orders.</p>
+  <noscript>The worked example below is available without JavaScript. Enable it to change the factory’s shift.</noscript>
+  <section id="experiment" hidden aria-label="{{TITLE}}">
+    <div class="panels">
+      <div>
+        <h2>Move the furnace run</h2>
+        <p>Pick a shift to compare monthly charges. Suppose all transmission customers together draw the most power at 4 pm on a Tuesday. That peak hour stays fixed in all three cases.</p>
+        <div class="shifts" role="group" aria-label="Start of one-hour run, local time">
+          <button type="button" data-time="16" aria-pressed="true">4 pm · At the grid peak<span></span></button>
+          <button type="button" data-time="10" aria-pressed="false">10 am · Same weekday<span></span></button>
+          <button type="button" data-time="0" aria-pressed="false">Midnight · Outside peak hours<span></span></button>
+        </div>
+        <figure class="trace">
+          <figcaption>Factory demand · Tuesday (MW)</figcaption>
+          <div id="hours" aria-hidden="true"></div>
+          <div class="ticks" aria-hidden="true"><span>12 am</span><span>6 am</span><span>Noon</span><span>6 pm</span><span>12 am</span></div>
+          <small id="profile"></small>
+        </figure>
+      </div>
+      <div class="meter">
+        <div class="edition">Transmission · one month</div>
+        <div role="status" aria-atomic="true">
+          <strong id="total"></strong>
+          <div id="change"></div>
+        </div>
+        <p id="energy"></p>
+        <div id="charges"></div>
+        <small>Each full bar represents the entire 4 pm transmission bill.</small>
+        <p id="why"></p>
+        <a href="#sources">Check the rates and assumptions ↓</a>
+      </div>
+    </div>
+    <div class="settings">
+      <h2>Change the factory</h2>
+      <div class="panels">
+        <div>
+          <label>Steady demand (MW)<input id="base" value="5" type="number" min="0" max="100000" step=".001" required></label>
+          <label>Extra demand for one hour (MW)<input id="extra" value="15" type="number" min="0" max="100000" step=".001" required></label>
+        </div>
+        <div>
+          <strong>Which connection services apply?</strong>
+          <label><input id="line" type="checkbox" checked> Line connection</label>
+          <label><input id="transformer" type="checkbox" checked> Transformer connection</label>
+          <small>Try clearing the transformer box to model a factory that owns all its transformer connection assets. Ownership brings its own costs.</small>
+        </div>
+      </div>
+      <p id="feedback"></p>
+      <button type="button" id="reset">Restore example</button>
+      <small>Your settings stay on this page. Grid Pulse sends no factory inputs to a server.</small>
+    </div>
+  </section>
+  <h2>Why does 10 am still cost so much?</h2>
+  <p>Ontario compares two readings for network service. It takes the factory’s demand during the busiest hour for all provincial transmission service customers combined, then compares it with <strong>85% of the factory’s own highest qualifying hour</strong>. The larger number sets the charge. Qualifying hours run from 7 am to 7 pm local time on weekdays, excluding IESO holidays.</p>
+  <p>In the original example, a 10 am run misses the collective peak. But 85% of 20 MW still counts as 17 MW. With a midnight run, daytime demand stays at 5 MW. That beats 85% of 5 MW, so the network charge uses 5 MW. Each connection service still uses the factory’s own maximum of 20 MW, even overnight.</p>
+  <table>
+    <caption>Original example · 3,615 MWh in every shift over a 30-day month, both connection services included</caption>
+    <thead><tr><th>Start</th><th>Network billing demand</th><th>Total transmission</th></tr></thead>
+    <tbody>
+      <tr><th>4 pm</th><td>20 MW</td><td>$217,800</td></tr>
+      <tr><th>10 am</th><td>17 MW</td><td>$198,630</td></tr>
+      <tr><th>Midnight</th><td>5 MW</td><td>$121,950</td></tr>
+    </tbody>
+  </table>
+  <h2>Where does the money go?</h2>
+  <p>The Ontario Energy Board approved <strong>$2,389,605,744</strong> for nine transmitters to recover through the three rate pools in 2026. That figure is the annual revenue requirement. Actual collections depend on demand. Costs must be accounted for before calculating profit.</p>
+  <h2 id="sources">What does the calculation cover?</h2>
+  <p>For each service, multiply its billing demand in MW by 1,000 to get kW, then apply the monthly rate. Network costs $6.39 per kW, line connection $1.03 and transformer connection $3.47. A site that fully owns the relevant transformer connection assets avoids that service charge. The connection agreement determines which charges apply.</p>
+  <p>This is a fictional direct transmission customer with one delivery point for a full 720-hour month. Demand is the average over a clock hour at settlement, after any loss adjustment. There is no on-site generation, special exemption or change of connection. The example holds the collective peak fixed for comparison. In real life the peak can move and operators may only know it afterwards.</p>
+  <p>These are transmission charges only. Energy purchases, Global Adjustment, other market charges, equipment, construction and tax are outside this example. Local distributors have their own retail rates. Household bills and any particular company’s spending will differ.</p>
+  <p><a href="https://www.rds.oeb.ca/CMWebDrawer/Record/929519/File/document">Ontario Energy Board order EB-2025-0232 (PDF)</a>, effective 1 January 2026, reviewed 6 December 2026. See Schedule A for the pools and Schedule B, Rate Schedule PTS, for applicability and billing notes 1–3. This is a fixed edition. <a href="https://www.oeb.ca/industry/applications-oeb/electricity-transmission-rates">Check other rate years</a>.</p>
+  <p>Explore <a href="../monthly-generation/ontario/">Ontario generation by source</a> or <a href="/gridreceipt/">how closely hourly demand matches the forecast</a>. Neither series supplies this fictional customer’s billing readings.</p>
+</main>
+<footer>{{ISSUE_LINK}} · <a href="{{SOURCE_URL}}">Source code</a></footer>
+</body>
+</html>

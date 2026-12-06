@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Explore Nova Scotia hourly electricity demand, daily peaks and wind history, PEI gauges, BC Hydro load and Canadian monthly generation.",
+  "description": "Explore NS, PEI and BC grid demand, wind observations and Canadian monthly generation. Try Ontario’s transmission charges for a factory.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -15,7 +15,10 @@
     "grid demand",
     "hourly load",
     "peak demand",
-    "wind generation"
+    "wind generation",
+    "Ontario",
+    "industrial electricity",
+    "transmission rates"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -24,8 +27,8 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Nova Scotia Power publishes hourly load, daily peaks and current conditions. An independent archive preserves PEI gauges. Statistics Canada reports monthly energy in MWh. BC Hydro supplies hourly load.",
-    "cadence": "Nova Scotia snapshots scheduled hourly, PEI gauges daily, recent hourly files and federal series monthly. Earlier annual files are saved separately.",
+    "detail": "Nova Scotia Power publishes hourly load, daily peaks and current conditions. An independent archive preserves PEI gauges. Statistics Canada reports monthly energy in MWh. BC Hydro supplies hourly load. The factory example uses the Ontario Energy Board’s January 2026 transmission rates.",
+    "cadence": "Nova Scotia snapshots scheduled hourly, PEI gauges daily, recent hourly files and federal series monthly. Earlier annual files are saved separately. Ontario transmission rates are a fixed 2026 edition.",
     "probes": [
       {
         "label": "Nova Scotia load and wind reports",
