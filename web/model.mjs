@@ -79,3 +79,13 @@ export function csv(rows, columns, flags, credit="") {
     [when, ...(flags ? values.flatMap((v,i)=>[v,flags[when]?.[i]]) : values), ...(credit ? [credit] : [])])]
     .map(row => row.map(cell).join(",")).join("\r\n");
 }
+
+export function landmarks(rows,column) {
+  const sorted=rows.map(([when,values],index)=>({when,index,value:values[column]}))
+    .filter(r=>Number.isFinite(r.value)).sort((a,b)=>a.value-b.value);
+  if(!sorted.length)return [];
+  return [['Low',0],['Lower quarter',.25],['Middle',.5],['Upper quarter',.75],['High',1]].map(([label,q])=>{
+    const point=sorted[Math.round(q*(sorted.length-1))];
+    return {label,...sorted.find(r=>r.value===point.value)};
+  });
+}

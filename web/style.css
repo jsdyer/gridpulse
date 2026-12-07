@@ -69,3 +69,5 @@ canvas { display: block; width: 100%; margin-block: .5rem; border: 1px solid var
 
 .country, #region-story:not([hidden]) { display:block; padding:.85rem 1rem; border-left:.3rem solid var(--muted); background:var(--surface); }
 #region-story:not([hidden]) { margin:1rem 0; background:var(--paper); }
+
+#quantiles{display:flex;flex-wrap:wrap;gap:.45rem}#quantiles button{flex:1 1 10rem;white-space:normal}

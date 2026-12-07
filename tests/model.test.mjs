@@ -69,3 +69,9 @@ test("missing readings and long gaps break the curve",()=>{
   assert.equal(readingCurve(hourly,0).length,3);
   assert.deepEqual(readingCurve([],0),[]);
 });
+
+import {landmarks} from "../web/model.mjs";
+test("jump targets skip gaps, keep negative flows and take the first tied reading",()=>{
+  const points=landmarks([3,null,-5,3,7].map((n,i)=>[i,[n]]),0);
+  assert.deepEqual(points.map(p=>p.index),[2,0,0,0,4]);
+});

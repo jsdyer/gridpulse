@@ -1,4 +1,4 @@
-import { readingCurve, bestFit, chartTime, csv, dayRows, extent } from "./model.mjs?v=5";
+import { landmarks, readingCurve, bestFit, chartTime, csv, dayRows, extent } from "./model.mjs?v=5";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 4 });
@@ -83,6 +83,12 @@ function inspect() {
   const column = Number(metric.value);
   $("reading").textContent = row ? row[0]+" · "+current.columns[column]+" · "+
     (Number.isFinite(row[1][column]) ? number.format(row[1][column]) : "Unreported") : "";
+  const value=row?.[1][column];
+  const numbers=selected.map(r=>r[1][column]).filter(Number.isFinite);
+  const lower=numbers.filter(n=>n<value).length, equal=numbers.filter(n=>n===value).length;
+  $("rank").textContent=Number.isFinite(value)
+    ? lower+" lower · "+equal+" equal · "+(numbers.length-lower-equal)+" higher in this window. "+(selected.length-numbers.length)+" unreported."
+    : "This observation has no reported value.";
   $("cursor").setAttribute("aria-valuetext",$("reading").textContent);
 }
 
@@ -197,6 +203,14 @@ function show(keep=false) {
   $("trend-controls").hidden = !stats;
   $("plot").hidden = !stats;
   $("inspect").hidden=!stats;
+  $("landmarks").hidden=!stats;
+  $("quantiles").replaceChildren(...landmarks(selected,column).map(point=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=point.label+" · "+number.format(point.value)+" · "+point.when;
+    button.onclick=()=>{$("cursor").value=point.index;highlight();};
+    return button;
+  }));
   $("cursor").max=Math.max(0,selected.length-1);
   if (keep !== true) $("cursor").value=$("cursor").max;
   inspect();

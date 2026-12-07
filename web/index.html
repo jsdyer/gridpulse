@@ -41,7 +41,11 @@
         </div>
         <canvas aria-describedby="curve-summary trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
         <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><output id="reading" for="cursor"></output></div>
-        <p id="range"></p>
+        <div id="landmarks" hidden><h3>Where does this reading sit?</h3>
+          <p id="rank"></p><div id="quantiles"></div>
+          <p>Jump to a saved reading near each quarter of the sorted values. Ties open the first matching date. Each reported reading counts once, regardless of the time between readings.</p>
+        </div><p id="range"></p>
+        <p><a href="https://coolcode.ca/tariffbench/">Estimate a household electricity bill in Tariff Bench</a></p>
       </figure>
       <p class="regional-links"><a id="guide" href="./records/">Regional guide</a> · <a href="./records/">All regions and sources</a> · <a href="?series=nb&amp;source=hourly&amp;metric=2#calculator">New Brunswick to PEI flows</a> · <a href="?series=mb&amp;source=supply&amp;metric=2#calculator">Manitoba deliveries</a></p>
       <nav id="examples" aria-label="Explore Nova Scotia" hidden></nav>
