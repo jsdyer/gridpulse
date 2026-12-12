@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Collect public source tables
@@ -67,7 +67,7 @@ jobs:
       - name: Record the commit packaged for Pages
         id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v6
