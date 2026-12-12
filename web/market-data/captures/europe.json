@@ -14,11 +14,32 @@
       "count": 366,
       "checked": "2026-12-12"
     },
+    "BG": {
+      "name": "Bulgaria",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 364,
+      "checked": "2026-12-12"
+    },
+    "CZ": {
+      "name": "Czechia",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
     "DK": {
       "name": "Denmark",
       "first": "2026-01-01",
       "last": "2026-11-03",
       "count": 302,
+      "checked": "2026-12-12"
+    },
+    "FI": {
+      "name": "Finland",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
       "checked": "2026-12-12"
     },
     "FR": {
@@ -35,6 +56,27 @@
       "count": 366,
       "checked": "2026-12-12"
     },
+    "GR": {
+      "name": "Greece",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 365,
+      "checked": "2026-12-12"
+    },
+    "HU": {
+      "name": "Hungary",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
+    "IE": {
+      "name": "Ireland",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 336,
+      "checked": "2026-12-12"
+    },
     "IT": {
       "name": "Italy",
       "first": "2026-01-01",
@@ -47,6 +89,13 @@
       "first": "2025-12-09",
       "last": "2026-12-09",
       "count": 365,
+      "checked": "2026-12-12"
+    },
+    "NO": {
+      "name": "Norway",
+      "first": "2026-01-01",
+      "last": "2026-12-09",
+      "count": 335,
       "checked": "2026-12-12"
     },
     "PL": {
@@ -68,6 +117,13 @@
       "first": "2025-12-09",
       "last": "2026-12-09",
       "count": 364,
+      "checked": "2026-12-12"
+    },
+    "SE": {
+      "name": "Sweden",
+      "first": "2026-01-01",
+      "last": "2026-12-09",
+      "count": 343,
       "checked": "2026-12-12"
     },
     "CH": {

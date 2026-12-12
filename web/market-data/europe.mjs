@@ -26,13 +26,17 @@ function choices(id, options, requested, fallback) {
   select.value = options.some(([value]) => value === requested) ? requested : fallback;
 }
 
-function places(first, second) {
+function places(first, second, requestedKind) {
   const kind = $('kind').value;
   const options = Object.entries(catalog[kind]).map(([code, info]) => [code, info.name]);
   $('area-label').textContent = kind === 'load' ? 'Country' : 'Bidding zone';
   choices('area', options, first, catalog[kind].NL ? 'NL' : options[0][0]);
   choices('compare', [['', 'No comparison'], ['same', 'Another date'],
     ...options.filter(([code]) => code !== $('area').value)], second, '');
+  const changed = (requestedKind && requestedKind !== kind) || (first && first !== $('area').value)
+    || (second && second !== $('compare').value);
+  $('changed').hidden = !changed;
+  $('changed').textContent = changed ? 'The two series cover different areas. The available selection is shown above.' : '';
 }
 
 function reportError() {
@@ -105,7 +109,7 @@ function showDay(day, other) {
     return text;
   }));
   const subject = kind === 'load' ? 'Demand' : 'Forecast demand';
-  $('takeaway').textContent = lines.map(line => subject + ' in ' + line.name +
+  $('takeaway').textContent = lines.map(line => subject + ' in ' + (line.name === 'Netherlands' ? 'the Netherlands' : line.name) +
     (comparingDays() ? ' on ' + line.date : '') + ' peaked at ' + hour(line.peakHour) +
     ' UTC (' + format.format(line.peak) + ' MW).').join(' ') +
     (relative() ? ' Each line reaches 100% at its own peak, so you can compare timing across grids of different sizes.' : '');
@@ -206,7 +210,9 @@ function table() {
     return tr;
   }));
   if (csvURL) URL.revokeObjectURL(csvURL);
-  const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(',')).join('\r\n');
+  const provider = $('kind').value === 'load' ? 'Fraunhofer ISE Energy-Charts.info' : 'ENTSO-E Transparency Platform 6.1.b';
+  const csv = rows.map((row, i) => i ? [...row, provider, 'CC BY 4.0', 'CoolCode hourly averages']
+    : [...row, 'Source', 'License', 'Transformation']).map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(',')).join('\r\n');
   csvURL = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
   $('download').href = csvURL;
   $('download').download = 'grid-pulse-' + $('kind').value + '-' + $('day').value + '.csv';
@@ -217,11 +223,12 @@ try {
   const options = Object.keys(labels).filter(k => Object.keys(catalog[k]).length)
     .map(k => [k, labels[k] + ' · ' + Object.keys(catalog[k]).length + ' ' + areas[k]]);
   choices('kind', options, query.get('kind'), options[0][0]);
-  places(query.get('area'), query.get('compare'));
+  places(query.get('area'), query.get('compare'), query.get('kind'));
   if (query.get('scale') === 'peak') $('scale').value = 'peak';
   if (/^([01]?\d|2[0-3])$/.test(query.get('hour'))) $('time').value = query.get('hour');
   $('europe').hidden = false;
   for (const id of ['kind', 'area', 'compare']) $(id).onchange = () => {
+    $('changed').hidden = true;
     if (id !== 'compare') places($('area').value, $('compare').value);
     selectData($('day').value, comparingDays() && id !== 'compare' ? $('other').value : '');
   };

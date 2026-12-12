@@ -161,15 +161,19 @@ def main():
     today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     prior = manifest()
     token = os.environ.get("ENTSOE_SECURITY_TOKEN")
-    if token and not any(a["checked"] == today.date().isoformat() for a in prior["forecast"].values()):
-        zones = [code for code in AREAS if AREAS[code].get("zone")]
+    if token:
+        zones = [code for code in AREAS if AREAS[code].get("zone")
+                 and prior["forecast"].get(code, {}).get("checked") != today.date().isoformat()]
+        # Finish interrupted updates before checking current captures. Never starve
+        # the tail of the catalogue on a slow day or repeat the entire first import.
+        zones.sort(key=lambda code: prior["forecast"].get(code, {}).get("checked", ""))
         deadline = time.monotonic() + 170
-        with ThreadPoolExecutor(max_workers=3) as workers:
-            for offset in range(0, len(zones), 3):
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            for offset in range(0, len(zones), 4):
                 if time.monotonic() >= deadline:
                     break
                 batch = [workers.submit(collect, "forecast", code, today, prior["forecast"].get(code), token)
-                         for code in zones[offset:offset+3]]
+                         for code in zones[offset:offset+4]]
                 if not all(job.result() for job in batch):
                     break
                 time.sleep(1)
@@ -179,11 +183,12 @@ def main():
         countries = [code for code in AREAS if AREAS[code].get("country")]
         offset = (today.date().toordinal() * SETTINGS["europe_country_batch"]) % len(countries)
         deadline = time.monotonic() + 200
-        for code in (countries[offset:] + countries[:offset])[:min(7, SETTINGS["europe_country_batch"])]:
+        batch = (countries[offset:] + countries[:offset])[:min(7, SETTINGS["europe_country_batch"])]
+        for index, code in enumerate(batch):
             before = time.monotonic()
             if not collect("load", code, today, prior["load"].get(code), None):
                 break
-            if before + 31 >= deadline or time.monotonic() >= deadline:
+            if index + 1 == len(batch) or before + 31 >= deadline or time.monotonic() >= deadline:
                 break
             time.sleep(max(0, before + 31 - time.monotonic()))
     manifest()
