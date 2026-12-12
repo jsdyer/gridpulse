@@ -91,8 +91,7 @@ def pool_price(settings, key, now):
              "headers":["Hour beginning (UTC)","Pool price (CAD/MWh)"],"rows":latest}]
 
 
-def coders(settings, key, now):
-    year = settings["bc_year"]
+def demand_year(year, key):
     raw = request("https://api.sesit.ca/provincial_demand", params={"key": key, "province": "BC", "year": year})
     records = raw.get("data", raw) if isinstance(raw, dict) else raw
     if isinstance(raw, dict) and "columns" in raw and isinstance(records, list):
@@ -121,7 +120,20 @@ def coders(settings, key, now):
         high = max(x[0] for x in vals)
         t = min(x[1] for x in vals if x[0] == high)
         rows.append([month, high, t.strftime("%b %d, %H:%M"), len(vals)])
-    return [{"title": f"British Columbia’s monthly demand peaks in {year}",
+    return rows
+
+
+def coders(settings, key, now):
+    rows = []
+    for year in range(settings["bc_start_year"], now.year):
+        try:
+            rows.extend(demand_year(year, key))
+        except (SourceError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            reason = str(exc) if isinstance(exc, SourceError) else "incomplete data"
+            print(f"CODERS BC {year} unavailable ({reason})")
+    if not rows:
+        raise SourceError("no complete years")
+    return [{"title": "British Columbia’s monthly demand peaks",
              "note": "Highest reported hourly demand in each month, from CODERS, Energy Modelling Hub and SESIT. Times follow the source’s local-time column. Ties show the first hour. Units follow the provincial demand data dictionary.",
              "headers": ["Month", "Peak demand (MW)", "Local time", "Hourly records"], "rows": rows}]
 
@@ -234,7 +246,9 @@ def main():
         target = destination / (source + ".json")
         if target.exists():
             prior = json.loads(target.read_text())
-            if (source != "aeso" or len(prior["tables"]) == 2) and now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
+            if ((source != "aeso" or len(prior["tables"]) == 2)
+                    and (source != "coders" or prior.get("requested_years") == [settings["bc_start_year"], now.year - 1])
+                    and now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval)):
                 print(f"{source}: retained current public capture")
                 continue
         status_path = destination / (source + "-status.json")
@@ -261,6 +275,12 @@ def main():
             print(f"::warning::{source}: {error}. Last good capture retained.")
             continue
         record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
+        if source == "coders":
+            record["requested_years"] = [settings["bc_start_year"], now.year - 1]
+            if target.exists():
+                merged = {r[0]: r for r in prior["tables"][0]["rows"]}
+                merged.update({r[0]: r for r in data[0]["rows"]})
+                data[0]["rows"] = sorted(merged.values())
         pending = target.with_suffix(".tmp")
         pending.write_text(json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
         pending.replace(target)

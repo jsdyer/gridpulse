@@ -10,7 +10,7 @@ Start with Nova Scotia’s hourly load archive and open the day with the highest
 The Ontario monthly generation summary compares output in MWh with the same month one year earlier and links to IESO’s hourly demand in MW.
 Choose two provinces or territories and one month to compare published generation and its share of each local total. See the Quebec and BC hydro comparison for August 2026. Missing series display a dash and the original status flags follow the MWh figures.
 The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional. In a separate replay, move its load away from five published peak hours and see how this changes four months of Class A Global Adjustment. Jump to the low, middle or high reading and see how many reported observations sit above or below it.
-Use Market data to compare seven Alberta wholesale price ranges and inspect individual hours. Select a month in the historical B.C. demand series, a Dutch load hour or a publication date for European gas notices.
+Use Market data to compare seven Alberta wholesale price ranges and inspect individual hours. Choose a year of B.C. monthly demand peaks or compare the same month across years. Select an Alberta hour, a Dutch load hour or a publication date for European gas notices.
 <!-- /coolcode:guide -->
 
 ## National comparisons and producer classes
@@ -77,7 +77,7 @@ Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh
 
 ## Market data
 
-Open [Market data](https://coolcode.ca/gridpulse/market-data/) in the navigation. Choose a market and a date, hour or measure. AESO daily means, lows and highs use complete Alberta settlement days. The Alberta capture is also published as a chart in Data Drawer.
+Open [Market data](https://coolcode.ca/gridpulse/market-data/) in the navigation. Choose a market and a date, hour or measure. AESO daily means, lows and highs use complete Alberta settlement days. The B.C. collector requests each finished calendar year from 2018, checks the province and all twelve months, and keeps previous verified peaks when a year is unavailable. The Alberta capture is also published as a chart in Data Drawer.
 
 The trusted main build reads these GitHub Actions secrets: AESO_API_KEY (Alberta pool price), CODERS_API_KEY (BC demand), ENTSOE_SECURITY_TOKEN (Netherlands total load), GIE_IIP_API_KEY (European gas notices). Edit `web/market-data/settings.json` to configure the selection. Run `python scripts/source_views.py` to refresh due series locally or dispatch the Pages workflow. The collector validates each source independently and retains its most recent successful public tables in `web/market-data/captures/`. Each capture includes a check time, units, period labels and source identity for reuse. All API requests run on the server.
 

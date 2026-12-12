@@ -12,8 +12,18 @@ function menu(parent,label,options) {
   l.append(select);parent.append(l);return select;
 }
 for(const panel of document.querySelectorAll('.series-chart')){
-  const {rows,headers,columns,title,source}=JSON.parse(panel.querySelector('script').textContent);
+  let {rows,headers,columns,title,source}=JSON.parse(panel.querySelector('script').textContent);
   const controls=panel.querySelector('.chart-controls');
+  const all=rows;
+  let year, month;
+  if(source==='coders'){
+    const years=[...new Set(all.map(row=>row[0].slice(0,4)))];
+    year=menu(controls,'Year',[['','All years'],...years.slice().reverse().map(y=>[y,y])]);
+    month=menu(controls,'Compare one month',[['','All months'],...Array.from({length:12},(_,i)=>[String(i+1).padStart(2,'0'),new Date(2020,i,1).toLocaleString('en-CA',{month:'long'})])]);
+    const requested=new URLSearchParams(location.search);
+    if(years.includes(requested.get('year')))year.value=requested.get('year');
+    else if(/^(0[1-9]|1[012])$/.test(requested.get('month')))month.value=requested.get('month');
+  }
   const measure=menu(controls,'Measure',columns.map(i=>[i,headers[i]]));
   const moment=menu(controls,headers[0],rows.map((row,i)=>[i,row[0]]));
   moment.selectedIndex=rows.length-1;
@@ -49,6 +59,21 @@ for(const panel of document.querySelectorAll('.series-chart')){
       'Week of '+row[0]+' · '+fmt.format(row[1])+' of '+fmt.format(row[2])+' indexed stories matched “'+title.toLowerCase()+'” ('+(row[3]==null?'share unavailable':fmt.format(row[3])+'%')+').':
       row[0]+' · '+headers[col]+' · '+(Number.isFinite(row[col])?format(row[col]):'Unavailable')+(source==='coders'?' · Peak at '+row[2]+' local time':'');
     panel.querySelector('.chart-range').textContent='Highest '+format(high[1])+' on '+rows[high[0]][0]+'. Lowest '+format(low[1])+' on '+rows[low[0]][0]+'.';
+  }
+  if(year){
+    function filter(){
+      rows=all.filter(([date])=>(!year.value||date.startsWith(year.value))&&(!month.value||date.endsWith('-'+month.value)));
+      moment.replaceChildren(...rows.map(([date],i)=>new Option(date,i)));
+      moment.selectedIndex=rows.length-1;
+      const url=new URL(location.href);
+      for(const [key,value] of [['year',year.value],['month',month.value]])value?url.searchParams.set(key,value):url.searchParams.delete(key);
+      history.replaceState(null,'',url);
+      for(const tr of panel.nextElementSibling.querySelectorAll('tbody tr'))tr.hidden=!rows.some(r=>r[0]===tr.cells[0].textContent);
+      render();
+    }
+    year.onchange=()=>{month.value='';filter();};
+    month.onchange=()=>{year.value='';filter();};
+    filter();
   }
   measure.onchange=moment.onchange=render;
   let width=0;new ResizeObserver(entries=>{const next=entries[0].contentRect.width;if(next!==width){width=next;render();}}).observe(panel);
