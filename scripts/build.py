@@ -113,6 +113,7 @@ def add_tool_navigation(site):
 
 
 def build(root=ROOT):
+    from source_views import publish_views
     tool = metadata(root)
     output = root / "dist"
     if output.is_symlink():
@@ -123,6 +124,7 @@ def build(root=ROOT):
     with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
         stage = Path(temporary) / "site"
         shutil.copytree(web, stage)
+        publish_views(stage)
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         common = read_common_pages(root)

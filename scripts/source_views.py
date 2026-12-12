@@ -1,0 +1,243 @@
+"""Collect small, dated public series and render the source view offline."""
+import json
+import math
+import os
+from datetime import date, datetime, timedelta, timezone
+from html import escape
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SourceError(ValueError):
+    """A safe, public error message."""
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def request(url, headers=None, params=None, body=None, xml=False):
+    if params:
+        url += "?" + urlencode(params)
+    headers = {"User-Agent": "CoolCode source collection (+https://coolcode.ca/)", **(headers or {})}
+    data = None if body is None else json.dumps(body).encode()
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    try:
+        with build_opener(NoRedirect).open(Request(url, headers=headers, data=data), timeout=75) as response:
+            raw = response.read(6_000_001)
+    except HTTPError as exc:
+        raise SourceError(f"HTTP {exc.code}") from None
+    except (OSError, URLError):
+        raise SourceError("connection unavailable") from None
+    if not raw or len(raw) > 6_000_000:
+        raise SourceError("empty or oversized response")
+    if xml:
+        return raw
+    try:
+        return json.loads(raw)
+    except ValueError:
+        raise SourceError("response was not JSON") from None
+
+
+def number(value):
+    try:
+        if value is None or isinstance(value, bool):
+            raise ValueError
+        result = float(value)
+        if not math.isfinite(result):
+            raise ValueError
+        return int(result) if result.is_integer() else result
+    except (ValueError, TypeError):
+        raise SourceError("unexpected numeric field") from None
+
+SECTION = "market-data"
+
+
+def pool_price(settings, key, now):
+    day = (now.date() - timedelta(days=3)).isoformat()
+    data = request("https://apimgw.aeso.ca/public/poolprice-api/v1.1/price/poolPrice", {"API-KEY": key},
+                   {"startDate": day, "endDate": day})
+    points = data["return"]["Pool Price Report"]
+    rows = {}
+    for item in points:
+        stamp = datetime.fromisoformat(item["begin_datetime_utc"].replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M")
+        if stamp in rows:
+            raise SourceError("duplicate settlement hour")
+        rows[stamp] = number(item["pool_price"])
+    if not 23 <= len(rows) <= 25:
+        raise SourceError("incomplete Alberta settlement day")
+    return [{"title": "Alberta wholesale pool price", "note": f"AESO settlement date {day}. Hours below are UTC. Pool prices are wholesale and exclude retail delivery charges.",
+             "headers": ["Hour beginning (UTC)", "Pool price (CAD/MWh)"], "rows": sorted(rows.items())}]
+
+
+def coders(settings, key, now):
+    year = settings["bc_year"]
+    raw = request("https://api.sesit.ca/provincial_demand", params={"key": key, "province": "BC", "year": year})
+    records = raw.get("data", raw) if isinstance(raw, dict) else raw
+    if isinstance(raw, dict) and "columns" in raw and isinstance(records, list):
+        records = [dict(zip(raw["columns"], item, strict=True)) for item in records]
+    if not isinstance(records, list):
+        raise SourceError("expected provincial demand records")
+    months = {}
+    for item in records:
+        if str(item.get("province", "BC")).upper() not in ("BC", "BRITISH COLUMBIA"):
+            raise SourceError("unexpected provincial series")
+        t = datetime.fromisoformat(str(item["local_time"]).replace("Z", "+00:00"))
+        if t.year != year:
+            raise SourceError("unexpected provincial demand year")
+        raw_value = item.get("demand_MWh", item.get("demand_mwh"))
+        if raw_value is None:
+            continue
+        mw = number(raw_value)
+        if mw <= 0:
+            raise SourceError("invalid demand")
+        month = t.strftime("%Y-%m")
+        months.setdefault(month, []).append((mw, t))
+    if len(months) != 12:
+        raise SourceError("incomplete provincial demand year")
+    rows = []
+    for month, vals in sorted(months.items()):
+        high = max(x[0] for x in vals)
+        t = min(x[1] for x in vals if x[0] == high)
+        rows.append([month, high, t.strftime("%b %d, %H:%M"), len(vals)])
+    return [{"title": f"British Columbia’s monthly demand peaks in {year}",
+             "note": "Highest reported hourly demand in each month, from CODERS, Energy Modelling Hub and SESIT. Times follow the source’s local-time column. Ties show the first hour. Units follow the provincial demand data dictionary.",
+             "headers": ["Month", "Peak demand (MW)", "Local time", "Hourly records"], "rows": rows}]
+
+
+def european_load(settings, key, now):
+    import xml.etree.ElementTree as ET
+    from re import fullmatch
+    start = (now - timedelta(days=3)).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    zone = settings["nl_zone"]
+    raw = request("https://web-api.tp.entsoe.eu/api", params={"securityToken": key, "documentType": "A65", "processType": "A16",
+                  "outBiddingZone_Domain": zone, "periodStart": start.strftime("%Y%m%d%H%M"), "periodEnd": end.strftime("%Y%m%d%H%M")}, xml=True)
+    doc = ET.fromstring(raw)
+    values = {}
+    for series in doc.findall("./{*}TimeSeries"):
+        if series.findtext("{*}outBiddingZone_Domain.mRID") not in (None, zone) or series.findtext("{*}quantity_Measure_Unit.name") != "MAW":
+            raise SourceError("unexpected zone or unit")
+        for period in series.findall("{*}Period"):
+            begin = datetime.fromisoformat(period.findtext("{*}timeInterval/{*}start").replace("Z", "+00:00"))
+            stop = datetime.fromisoformat(period.findtext("{*}timeInterval/{*}end").replace("Z", "+00:00"))
+            resolution = fullmatch(r"PT(15|30|60)M|PT1H", period.findtext("{*}resolution"))
+            if not resolution:
+                raise SourceError("unknown reporting interval")
+            step = timedelta(minutes=int(resolution.group(1) or 60))
+            changes = {int(p.findtext("{*}position")): number(p.findtext("{*}quantity")) for p in period.findall("{*}Point")}
+            previous = None
+            for i in range(int((stop-begin)/step)):
+                when = begin + i*step
+                value = changes.get(i+1, previous if series.findtext("{*}curveType") == "A03" else None)
+                previous = value
+                if start <= when < end:
+                    if value is None or value < 0 or when in values:
+                        raise SourceError("missing or repeated interval")
+                    values[when] = (value, step.total_seconds()/60)
+    rows = []
+    for hour in range(24):
+        points = [v for t, v in values.items() if t.hour == hour]
+        if sum(minutes for _, minutes in points) != 60:
+            raise SourceError("incomplete UTC day")
+        rows.append([f"{hour:02d}:00", round(sum(v*m for v, m in points)/60, 1)])
+    return [{"title": "Netherlands · actual total electrical load", "note": f"ENTSO-E Transparency Platform, {start:%Y-%m-%d} UTC. Average load per hour, weighted by interval duration.",
+             "headers": ["Hour beginning (UTC)", "Actual load (MW)"], "rows": rows}]
+
+
+def gas_notices(settings, key, now):
+    raw = request("https://iip.gie.eu/api", {"x-key": key}, {"size": 100, "page": 1})
+    rows = raw.get("data") if isinstance(raw, dict) else raw
+    if not isinstance(rows, list) or not rows:
+        raise SourceError("no published notice records returned")
+    by_day = {}
+    for item in rows:
+        fields = {''.join(c for c in k.lower() if c.isalnum()): v for k,v in item.items()}
+        stamp = next((fields[k] for k in ("publicationdatetime", "publicationdate", "published", "publishedat", "publisheddate", "publication", "datetimepublished") if fields.get(k)), None)
+        if not isinstance(stamp, str):
+            # Only machine field names are reported for schema changes.
+            names = [k[:32] for k in fields if any(term in k for term in ("date", "time", "publ")) and k.isidentifier()]
+            raise SourceError("unknown publication date field (" + ", ".join(names[:12]) + ")")
+        day = date.fromisoformat(stamp[:10]).isoformat()
+        by_day[day] = by_day.get(day, 0) + 1
+    return [{"title": "European gas market notices", "note": f"Publication dates of {len(rows)} notice records returned on the first page of GIE’s Inside Information Platform. A revision can be a separate record. Days at the edge of this sample can be partial.",
+             "headers": ["Publication date (UTC)", "Notice records in sample"], "rows": sorted(by_day.items(), reverse=True)}]
+
+
+READERS = {"aeso": ("AESO_API_KEY", pool_price, 1), "coders": ("CODERS_API_KEY", coders, 90),
+           "entsoe": ("ENTSOE_SECURITY_TOKEN", european_load, 1), "gie": ("GIE_IIP_API_KEY", gas_notices, 1)}
+
+def main():
+    directory = ROOT / "web" / SECTION
+    settings = json.loads((directory / "settings.json").read_text())
+    destination = directory / "captures"
+    destination.mkdir(exist_ok=True)
+    now = datetime.now(timezone.utc)
+    for source, (binding, reader, interval) in READERS.items():
+        target = destination / (source + ".json")
+        if target.exists():
+            prior = json.loads(target.read_text())
+            if now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
+                print(f"{source}: retained current public capture")
+                continue
+        if not os.environ.get(binding):
+            print(f"::warning::{source}: missing {binding}")
+            continue
+        try:
+            data = reader(settings, os.environ[binding], now)
+            if not data or not all(part.get("headers") and part.get("rows") for part in data):
+                raise SourceError("no usable public rows")
+        except SourceError as exc:
+            print(f"::warning::{source}: {exc}. Last good capture retained.")
+            continue
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as exc:
+            detail = f": {exc.args[0]}" if isinstance(exc, KeyError) and str(exc.args[0]).isidentifier() else ""
+            print(f"::warning::{source}: unexpected {type(exc).__name__}{detail}. Last good capture retained.")
+            continue
+        record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
+        pending = target.with_suffix(".tmp")
+        pending.write_text(json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+        pending.replace(target)
+        print(f"{source}: verified {sum(len(t['rows']) for t in data)} public rows")
+
+
+def tables(view, source):
+    path = view / SECTION / "captures" / (source + ".json")
+    if not path.exists():
+        return '<p class="datum">Awaiting the first verified capture.</p>'
+    record = json.loads(path.read_text())
+    text = [f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
+    for table in record["tables"]:
+        text.append(f'<h2>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
+        text.append('<div class="data-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>')
+        for header in table["headers"]:
+            text.append(f'<th scope="col">{escape(header)}</th>')
+        text.append("</tr></thead><tbody>")
+        for row in table["rows"]:
+            text.append("<tr>")
+            for i, value in enumerate(row):
+                label = escape(str(value)) if value is not None else "Unavailable"
+                text.append(f'<th scope="row">{label}</th>' if i == 0 else f"<td>{label}</td>")
+            text.append("</tr>")
+        text.append("</tbody></table></div>")
+    return "".join(text)
+
+
+def publish_views(site):
+    for page in (site / SECTION).rglob("index.html"):
+        html = page.read_text()
+        for source in READERS:
+            marker = f"<!-- capture:{source} -->"
+            if marker in html:
+                html = html.replace(marker, tables(site, source))
+        page.write_text(html)
+
+
+if __name__ == "__main__":
+    main()

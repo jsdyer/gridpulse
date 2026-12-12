@@ -71,3 +71,21 @@ canvas { display: block; width: 100%; margin-block: .5rem; border: 1px solid var
 #region-story:not([hidden]) { margin:1rem 0; background:var(--paper); }
 
 #quantiles{display:flex;flex-wrap:wrap;gap:.45rem}#quantiles button{flex:1 1 10rem;white-space:normal}
+
+.tool-views { display:flex; flex-wrap:wrap; gap:.25rem 1.25rem; align-items:center; justify-content:flex-start; min-height:0; width:min(100% - 2rem, 72rem); margin:.45rem auto 1rem; padding:.25rem 0; }
+.tool-views a { display:inline-block; color:inherit; background:transparent; font:inherit; font-weight:600; text-decoration:none; padding:.5rem .1rem; border-bottom:2px solid transparent; }
+.tool-views a[aria-current="page"], .tool-views a:hover { border-bottom-color:currentColor; }
+.tool-views a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.source-view { box-sizing:border-box; width:min(100% - 2.5rem, 60rem); margin:2rem auto 4rem; padding:0; }
+.source-view h1 { font-size:clamp(1.85rem,5vw,3.5rem); line-height:1.08; overflow-wrap:anywhere; }
+.source-view li { margin-block:.9rem; overflow-wrap:anywhere; }
+.source-view th,.source-view td { padding:.45rem .8rem .45rem 0; text-align:left; }
+
+.source-view header { display:block; margin:0 0 1rem; padding:0; }
+.source-view h2 { margin-top:1.8rem; }
+.source-view table { border-collapse:collapse; font-variant-numeric:tabular-nums; width:100%; }
+.source-view th,.source-view td { border-bottom:1px solid currentColor; padding:.52rem .7rem; }
+.source-view th { font-weight:600; }
+.source-view .datum { font-size:.9rem; }
+.data-scroll { max-width:100%; overflow:auto; }
+.source-view .markets { width:100%; margin:0 0 .8rem; }
