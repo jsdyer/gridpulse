@@ -89,3 +89,5 @@ canvas { display: block; width: 100%; margin-block: .5rem; border: 1px solid var
 .source-view .datum { font-size:.9rem; }
 .data-scroll { max-width:100%; overflow:auto; }
 .source-view .markets { width:100%; margin:0 0 .8rem; }
+
+.series-chart{margin:1.2rem 0;padding:1rem;border:1px solid #9baaaa;border-radius:.5rem;min-width:0;background:#f8faf8;color:#162e30}.series-chart svg{display:block;width:100%;max-width:55rem;height:auto;color:#22595b}.chart-controls{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}.chart-controls label{display:grid;gap:.25rem}.chart-controls select{max-width:100%;padding:.35rem}.chart-reading{font-weight:650}.chart-range{font-size:.94rem}.series-chart svg text{font:12px system-ui;fill:#2a4144}

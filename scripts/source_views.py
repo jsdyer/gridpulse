@@ -60,20 +60,35 @@ SECTION = "market-data"
 
 
 def pool_price(settings, key, now):
-    day = (now.date() - timedelta(days=3)).isoformat()
+    from zoneinfo import ZoneInfo
+    zone = ZoneInfo("America/Edmonton")
+    end = now.astimezone(zone).date() - timedelta(days=3)
+    start = end - timedelta(days=6)
     data = request("https://apimgw.aeso.ca/public/poolprice-api/v1.1/price/poolPrice", {"API-KEY": key},
-                   {"startDate": day, "endDate": day})
-    points = data["return"]["Pool Price Report"]
-    rows = {}
-    for item in points:
-        stamp = datetime.fromisoformat(item["begin_datetime_utc"].replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M")
-        if stamp in rows:
+                   {"startDate": start.isoformat(), "endDate": end.isoformat()})
+    hours = {}
+    for item in data["return"]["Pool Price Report"]:
+        stamp = datetime.fromisoformat(item["begin_datetime_utc"].replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        if stamp in hours:
             raise SourceError("duplicate settlement hour")
-        rows[stamp] = number(item["pool_price"])
-    if not 23 <= len(rows) <= 25:
-        raise SourceError("incomplete Alberta settlement day")
-    return [{"title": "Alberta wholesale pool price", "note": f"AESO settlement date {day}. Hours below are UTC. Pool prices are wholesale and exclude retail delivery charges.",
-             "headers": ["Hour beginning (UTC)", "Pool price (CAD/MWh)"], "rows": sorted(rows.items())}]
+        hours[stamp] = number(item["pool_price"])
+    daily, latest = [], []
+    for i in range(7):
+        day = start + timedelta(days=i)
+        values = [(h,price) for h,price in sorted(hours.items()) if h.astimezone(zone).date() == day]
+        midnight = datetime.combine(day, datetime.min.time(), zone)
+        expected = int(((midnight + timedelta(days=1)).timestamp() - midnight.timestamp()) / 3600)
+        if len(values) != expected:
+            raise SourceError("incomplete Alberta settlement day")
+        prices = [value for _,value in values]
+        daily.append([day.isoformat(),round(sum(prices)/len(prices),2),min(prices),max(prices)])
+        latest = [[hour.strftime("%Y-%m-%d %H:%M"),value] for hour,value in values]
+    return [{"title":"Seven days of Alberta wholesale prices", "note":"Each Alberta settlement day shows the simple mean, lowest and highest hourly pool price. Prices exclude retail charges.",
+             "headers":["Alberta date","Mean (CAD/MWh)","Lowest (CAD/MWh)","Highest (CAD/MWh)"],"rows":daily},
+            {"title":"Hourly price on the latest settlement day","note":f"AESO pool prices on {end} in Alberta. Times on this chart are UTC.",
+             "headers":["Hour beginning (UTC)","Pool price (CAD/MWh)"],"rows":latest}]
 
 
 def coders(settings, key, now):
@@ -219,7 +234,7 @@ def main():
         target = destination / (source + ".json")
         if target.exists():
             prior = json.loads(target.read_text())
-            if now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
+            if (source != "aeso" or len(prior["tables"]) == 2) and now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
                 print(f"{source}: retained current public capture")
                 continue
         status_path = destination / (source + "-status.json")
@@ -252,6 +267,17 @@ def main():
         print(f"{source}: verified {sum(len(t['rows']) for t in data)} public rows")
 
 
+def chart_panel(table, source):
+    records = sorted(table["rows"], key=lambda row: row[0])
+    columns = list(range(1,4)) if table["headers"][1] == "Mean (CAD/MWh)" else [1]
+    header = table["headers"]
+    series = {"rows": records, "headers": header, "columns": columns, "source": source, "title": table["title"]}
+    payload = json.dumps(series, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
+    return ('<div class="series-chart"><script type="application/json">' + payload + '</script>'
+            '<div class="chart-controls"></div><div class="chart-picture"></div><p class="chart-reading" aria-live="polite"></p>'
+            '<p class="chart-range"></p></div>')
+
+
 def tables(view, source):
     path = view / SECTION / "captures" / (source + ".json")
     state = path.with_name(source + "-status.json")
@@ -266,6 +292,8 @@ def tables(view, source):
     text = [note, f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
     for table in record["tables"]:
         text.append(f'<h2>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
+        text.append(chart_panel(table, source))
+        text.append('<details><summary>See the underlying figures</summary>')
         text.append('<div class="data-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>')
         for header in table["headers"]:
             text.append(f'<th scope="col">{escape(header)}</th>')
@@ -276,7 +304,7 @@ def tables(view, source):
                 label = escape(str(value)) if value is not None else "Unavailable"
                 text.append(f'<th scope="row">{label}</th>' if i == 0 else f"<td>{label}</td>")
             text.append("</tr>")
-        text.append("</tbody></table></div>")
+        text.append("</tbody></table></div></details>")
     return "".join(text)
 
 
