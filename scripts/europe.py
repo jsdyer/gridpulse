@@ -125,6 +125,20 @@ def manifest():
     return catalog
 
 
+def forecast_days(zone, token, start, end):
+    """Try a shorter initial history once if the annual document times out."""
+    try:
+        raw = request("https://web-api.tp.entsoe.eu/api", xml=True, limit=15_000_000,
+                      params={"securityToken": token, "documentType": "A65", "processType": "A01",
+                              "outBiddingZone_Domain": zone, "periodStart": start.strftime("%Y%m%d0000"),
+                              "periodEnd": end.strftime("%Y%m%d0000")})
+    except SourceError as exc:
+        if end - start > 90 * DAY and str(exc) in {"HTTP 502", "HTTP 504", "HTTP 599", "connection unavailable"}:
+            return forecast_days(zone, token, end - 90 * DAY, end)
+        raise
+    return hourly_days(forecast_intervals(raw, zone), start, end)
+
+
 def collect(kind, code, today, prior, token):
     end = today - (2 * DAY if kind == "load" else timedelta(0))
     lookback = max(1, min(365, SETTINGS["europe_lookback_days"]))
@@ -140,11 +154,7 @@ def collect(kind, code, today, prior, token):
             days = load_days(data, country, start, end)
         else:
             zone = AREAS[code]["zone"]
-            raw = request("https://web-api.tp.entsoe.eu/api", xml=True, limit=15_000_000,
-                          params={"securityToken": token, "documentType": "A65", "processType": "A01",
-                                  "outBiddingZone_Domain": zone, "periodStart": start.strftime("%Y%m%d0000"),
-                                  "periodEnd": end.strftime("%Y%m%d0000")})
-            days = hourly_days(forecast_intervals(raw, zone), start, end)
+            days = forecast_days(zone, token, start, end)
         store(kind, code, days, today.date().isoformat())
         print(f"{kind} {code}: {len(days)} complete days")
     except (ValueError, TypeError, KeyError, AttributeError, ET.ParseError, OverflowError, OSError) as exc:
@@ -178,12 +188,13 @@ def main():
                     break
                 time.sleep(1)
     # Refresh a rotating batch, at most two calls/minute. Pushes reuse country snapshots.
-    if (os.environ.get("GITHUB_EVENT_NAME") != "push"
-            and not any(a["checked"] == today.date().isoformat() for a in prior["load"].values())):
+    if os.environ.get("GITHUB_EVENT_NAME") != "push":
         countries = [code for code in AREAS if AREAS[code].get("country")]
         offset = (today.date().toordinal() * SETTINGS["europe_country_batch"]) % len(countries)
         deadline = time.monotonic() + 200
         batch = (countries[offset:] + countries[:offset])[:min(7, SETTINGS["europe_country_batch"])]
+        batch = [code for code in batch
+                 if prior["load"].get(code, {}).get("checked") != today.date().isoformat()]
         for index, code in enumerate(batch):
             before = time.monotonic()
             if not collect("load", code, today, prior["load"].get(code), None):

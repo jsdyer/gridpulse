@@ -160,6 +160,21 @@ def gas_notices(settings, key, now):
 READERS = {"aeso": ("AESO_API_KEY", pool_price, 1), "coders": ("CODERS_API_KEY", coders, 90),
            "gie": ("GIE_IIP_API_KEY", gas_notices, 1)}
 
+def is_current(source, checked, now, interval):
+    # A late runner one day must not suppress an earlier check the next day.
+    previous = datetime.fromisoformat(checked).astimezone(timezone.utc)
+    if interval != 1:
+        return now - previous < timedelta(days=interval)
+    if previous.date() != now.date():
+        return False
+    if source == "aeso":
+        # Settlement days turn over in Alberta, several hours after midnight UTC.
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo("America/Edmonton")
+        return now.astimezone(zone).date() == previous.astimezone(zone).date()
+    return True
+
+
 def main():
     directory = ROOT / "web" / SECTION
     settings = json.loads((directory / "settings.json").read_text())
@@ -172,12 +187,14 @@ def main():
             prior = json.loads(target.read_text())
             if ((source != "aeso" or len(prior["tables"]) == 2)
                     and (source != "coders" or prior.get("requested_years") == [settings["bc_start_year"], now.year - 1])
-                    and now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval)):
+                    and is_current(source, prior["checked"], now, interval)):
                 print(f"{source}: retained current public capture")
                 continue
         status_path = destination / (source + "-status.json")
         status = json.loads(status_path.read_text()) if status_path.exists() else {}
-        if status.get("error") and now - datetime.fromisoformat(status["attempted"]) < timedelta(hours=12):
+        if (status.get("error") and os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                and is_current(source, status["attempted"], now, interval)
+                and now - datetime.fromisoformat(status["attempted"]) < timedelta(hours=12)):
             continue
         if not os.environ.get(binding):
             print(f"::warning::{source}: missing {binding}")

@@ -8,12 +8,21 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import europe
+import source_views
 
 
 class MarketSources(unittest.TestCase):
     start = datetime(2026, 12, 8, tzinfo=timezone.utc)
     end = start + timedelta(days=1)
     date = "2026-12-08"
+
+    def test_daily_refresh_uses_dates_including_alberta_settlement_boundary(self):
+        now = self.start + timedelta(hours=9)
+        self.assertFalse(source_views.is_current("aeso", "2026-12-07T09:05:00+00:00", now, 1))
+        self.assertFalse(source_views.is_current("aeso", "2026-12-08T02:30:00+00:00", now, 1))
+        self.assertTrue(source_views.is_current("aeso", "2026-12-08T08:30:00+00:00", now, 1))
+        self.assertFalse(source_views.is_current("gie", "2026-12-07T23:55:00+00:00", now, 1))
+        self.assertTrue(source_views.is_current("coders", "2026-11-11T13:00:00+00:00", now, 90))
 
     def test_load_requires_complete_quarters_and_attribution(self):
         data = {"country": "nl", "endpoint": "public_power", "unit": "MW", "interval_minutes": 15,
@@ -44,6 +53,18 @@ class MarketSources(unittest.TestCase):
             parse(payload.replace("A01", "A16"))
         with self.assertRaises(europe.SourceError):
             parse(payload.replace("NL", "FR"))
+
+    def test_annual_gateway_timeout_retries_once_for_shorter_history(self):
+        with patch.object(europe, "request", side_effect=europe.SourceError("HTTP 599")) as fetch:
+            with self.assertRaisesRegex(europe.SourceError, "599"):
+                europe.forecast_days("NL", "fixture", self.end - 365 * europe.DAY, self.end)
+            self.assertEqual(fetch.call_count, 2)
+            self.assertEqual(fetch.call_args.kwargs["params"]["periodStart"],
+                             (self.end - 90 * europe.DAY).strftime("%Y%m%d0000"))
+        with patch.object(europe, "request", side_effect=europe.SourceError("HTTP 429")) as fetch:
+            with self.assertRaisesRegex(europe.SourceError, "429"):
+                europe.forecast_days("NL", "fixture", self.end - 365 * europe.DAY, self.end)
+            self.assertEqual(fetch.call_count, 1)
 
     def test_utc_days_ignore_local_clock_change_and_exclude_only_bad_day(self):
         start = europe.timestamp("2026-10-25T02:00+02:00")

@@ -12,7 +12,7 @@ jobs:
   capture-views:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     concurrency:
       group: gridpulse-extra-sources
       cancel-in-progress: false
