@@ -1,0 +1,82 @@
+{
+  "load": {
+    "AT": {
+      "name": "Austria",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
+    "BE": {
+      "name": "Belgium",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
+    "DK": {
+      "name": "Denmark",
+      "first": "2026-01-01",
+      "last": "2026-11-03",
+      "count": 302,
+      "checked": "2026-12-12"
+    },
+    "FR": {
+      "name": "France",
+      "first": "2026-01-01",
+      "last": "2026-12-09",
+      "count": 343,
+      "checked": "2026-12-12"
+    },
+    "DE": {
+      "name": "Germany",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
+    "IT": {
+      "name": "Italy",
+      "first": "2026-01-01",
+      "last": "2026-12-09",
+      "count": 343,
+      "checked": "2026-12-12"
+    },
+    "NL": {
+      "name": "Netherlands",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 365,
+      "checked": "2026-12-12"
+    },
+    "PL": {
+      "name": "Poland",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
+    "PT": {
+      "name": "Portugal",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    },
+    "ES": {
+      "name": "Spain",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 364,
+      "checked": "2026-12-12"
+    },
+    "CH": {
+      "name": "Switzerland",
+      "first": "2025-12-09",
+      "last": "2026-12-09",
+      "count": 366,
+      "checked": "2026-12-12"
+    }
+  },
+  "forecast": {}
+}

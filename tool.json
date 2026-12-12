@@ -43,7 +43,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures. Market charts show wholesale pool prices, demand, load and the timing of gas notices.",
+    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures. Market charts show Alberta prices, B.C. demand, European country load from Energy-Charts, ENTSO-E day-ahead forecasts by bidding zone and gas notice dates.",
     "cadence": "Nova Scotia and Newfoundland snapshots checked hourly, PEI gauges daily. Ontario, Quebec, New Brunswick, Nova Scotia hourly files and federal series checked monthly. Alberta covers 2025. BC and Ontario billing examples are dated captures.",
     "probes": [
       {

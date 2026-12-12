@@ -1,4 +1,5 @@
 {
   "bc_start_year": 2018,
-  "nl_zone": "10YNL----------L"
+  "europe_lookback_days": 365,
+  "europe_country_batch": 6
 }

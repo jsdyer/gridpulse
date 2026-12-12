@@ -1,7 +1,44 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Netherlands load · Grid Pulse · CoolCode</title><meta name="description" content="At what time did the Netherlands use the most electricity? Compare average grid load by UTC hour across one reporting day."><link rel="canonical" href="https://coolcode.ca/gridpulse/market-data/netherlands/">
+<title>European load · Grid Pulse · CoolCode</title><meta name="description" content="When does electricity demand peak? Compare two countries on the same day, or see how demand changes between dates."><link rel="canonical" href="https://coolcode.ca/gridpulse/market-data/netherlands/">
 <link rel="stylesheet" href="../../style.css"><script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
-</head><body><header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="https://github.com/jsdyer/gridpulse">Grid Pulse source &amp; instructions ↗</a></header>
-<nav class="tool-views" aria-label="Tool views"><a href="../../">Canadian grid</a><a href="../" aria-current="page">Market data</a></nav><main class="source-view" id="main"><h1>Netherlands load</h1><p>At what time did the Netherlands use the most electricity? Compare average grid load by UTC hour across one reporting day.</p><nav class="tool-views markets" aria-label="Choose a market"><a href="../">Alberta prices</a><a href="../bc/">B.C. demand</a><a href="../netherlands/" aria-current="page">Netherlands load</a><a href="../gas-notices/">European gas notices</a></nav>
-<!-- capture:entsoe -->
-<p><a href="https://energy-charts.info/charts/power/chart.htm?c=NL&amp;l=en">Energy-Charts · Dutch data and methodology</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://transparency.entsoe.eu/">ENTSO-E Transparency Platform</a> · <a href="https://www.entsoe.eu/data/transparency-platform/">Data use and attribution</a></p><script type="module" src="../explore.mjs"></script></main></body></html>
+<link rel="stylesheet" href="../europe.css"></head><body><header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="https://github.com/jsdyer/gridpulse">Grid Pulse source &amp; instructions ↗</a></header>
+<nav class="tool-views" aria-label="Tool views"><a href="../../">Canadian grid</a><a href="../" aria-current="page">Market data</a></nav><main class="source-view" id="main"><h1>European load</h1><p>When does electricity demand peak? Compare two countries on the same day, or see how demand changes between dates.</p><nav class="tool-views markets" aria-label="Choose a market"><a href="../">Alberta prices</a><a href="../bc/">B.C. demand</a><a href="../netherlands/" aria-current="page">European load</a><a href="../gas-notices/">European gas notices</a></nav>
+<p id="message" role="status">Loading available dates…</p>
+<noscript>Enable JavaScript to compare countries. <a href="../captures/europe.json">Browse the saved coverage index</a>.</noscript>
+<div id="europe" hidden>
+  <div class="choices">
+    <label>Series<select id="kind"></select></label>
+    <label><span id="area-label">Country</span><select id="area"></select></label>
+    <label>Compare with<select id="compare"></select></label>
+  </div>
+  <div class="choices dates">
+    <label>Date (UTC)<input type="date" id="day"></label>
+    <div class="step-day"><button id="previous" type="button" aria-label="Previous available date">← Earlier</button>
+      <button id="next" type="button" aria-label="Next available date">Later →</button></div>
+    <label id="other-wrap" hidden>Second date (UTC)<input type="date" id="other"></label>
+    <label id="scale-wrap" hidden>Show<select id="scale">
+      <option value="mw">Load (MW)</option>
+      <option value="peak">% of peak</option>
+    </select></label>
+  </div>
+  <p id="availability" class="datum"></p>
+  <p id="notice" role="status"></p>
+  <div id="results" hidden>
+    <div class="load-plot">
+      <div id="legend"></div>
+      <div id="graphic"></div>
+      <label class="time-inspect">Hour (UTC)<input type="range" id="time" min="0" max="23" step="1" value="12"></label>
+      <p id="reading" aria-live="polite"></p>
+    </div>
+    <p id="takeaway"></p>
+    <details>
+      <summary>See all 24 hourly averages in megawatts</summary>
+      <div class="data-scroll" tabindex="0" role="region" aria-label="Hourly load"><table id="hours"></table></div>
+    </details>
+    <div class="actions"><a id="share">Link to these results</a><a id="download" download="grid-pulse.csv">Download hourly CSV</a></div>
+    <p id="source"></p>
+    <p id="checked" class="datum"></p>
+  </div>
+</div>
+<p><a href="https://energy-charts.info/">Fraunhofer ISE Energy-Charts</a> · <a href="https://transparency.entsoe.eu/">ENTSO-E Transparency Platform</a> · <a href="https://transparencyplatform.zendesk.com/hc/en-us/articles/40921911218961-Legal-Terms-and-Conditions">Reuse terms</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+<script type="module" src="../europe.mjs"></script></main></body></html>

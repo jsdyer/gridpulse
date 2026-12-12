@@ -21,7 +21,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def request(url, headers=None, params=None, body=None, xml=False):
+def request(url, headers=None, params=None, body=None, xml=False, limit=6_000_000):
     if params:
         url += "?" + urlencode(params)
     headers = {"User-Agent": "CoolCode source collection (+https://coolcode.ca/)", **(headers or {})}
@@ -30,12 +30,12 @@ def request(url, headers=None, params=None, body=None, xml=False):
         headers["Content-Type"] = "application/json"
     try:
         with build_opener(NoRedirect).open(Request(url, headers=headers, data=data), timeout=75) as response:
-            raw = response.read(6_000_001)
+            raw = response.read(limit + 1)
     except HTTPError as exc:
         raise SourceError(f"HTTP {exc.code}") from None
     except (OSError, URLError):
         raise SourceError("connection unavailable") from None
-    if not raw or len(raw) > 6_000_000:
+    if not raw or len(raw) > limit:
         raise SourceError("empty or oversized response")
     if xml:
         return raw
@@ -138,82 +138,6 @@ def coders(settings, key, now):
              "headers": ["Month", "Peak demand (MW)", "Local time", "Hourly records"], "rows": rows}]
 
 
-def european_load(settings, key, now):
-    import xml.etree.ElementTree as ET
-    from re import fullmatch
-    start = (now - timedelta(days=3)).replace(hour=0, minute=0, second=0, microsecond=0)
-    end = start + timedelta(days=1)
-    zone = settings["nl_zone"]
-    params = {"securityToken": key, "documentType": "A65", "processType": "A16",
-                  "outBiddingZone_Domain": zone, "periodStart": start.strftime("%Y%m%d%H%M"), "periodEnd": end.strftime("%Y%m%d%H%M")}
-    try:
-        raw = request("https://web-api.tp.entsoe.eu/api", params=params, xml=True)
-    except SourceError as exc:
-        if str(exc) in {"HTTP 502", "HTTP 503", "HTTP 504", "HTTP 599", "connection unavailable"}:
-            print("::warning::ENTSO-E gateway unavailable. Checking the separately attributed Energy-Charts load series.")
-            return energy_charts_load(start, end)
-        raise
-    doc = ET.fromstring(raw)
-    values = {}
-    for series in doc.findall("./{*}TimeSeries"):
-        if series.findtext("{*}outBiddingZone_Domain.mRID") not in (None, zone) or series.findtext("{*}quantity_Measure_Unit.name") != "MAW":
-            raise SourceError("unexpected zone or unit")
-        for period in series.findall("{*}Period"):
-            begin = datetime.fromisoformat(period.findtext("{*}timeInterval/{*}start").replace("Z", "+00:00"))
-            stop = datetime.fromisoformat(period.findtext("{*}timeInterval/{*}end").replace("Z", "+00:00"))
-            resolution = fullmatch(r"PT(15|30|60)M|PT1H", period.findtext("{*}resolution"))
-            if not resolution:
-                raise SourceError("unknown reporting interval")
-            step = timedelta(minutes=int(resolution.group(1) or 60))
-            points = period.findall("{*}Point")
-            changes = {int(p.findtext("{*}position")): number(p.findtext("{*}quantity")) for p in points}
-            if len(changes) != len(points):
-                raise SourceError("duplicate quantity position")
-            previous = None
-            for i in range(int((stop-begin)/step)):
-                when = begin + i*step
-                value = changes.get(i+1, previous if series.findtext("{*}curveType") == "A03" else None)
-                previous = value
-                if start <= when < end:
-                    if value is None or value < 0 or when in values:
-                        raise SourceError("missing or repeated interval")
-                    values[when] = (value, step.total_seconds()/60)
-    rows = []
-    for hour in range(24):
-        points = [v for t, v in values.items() if t.hour == hour]
-        if sum(minutes for _, minutes in points) != 60:
-            raise SourceError("incomplete UTC day")
-        rows.append([f"{hour:02d}:00", round(sum(v*m for v, m in points)/60, 1)])
-    return [{"title": "Netherlands · actual total electrical load", "note": f"ENTSO-E Transparency Platform, {start:%Y-%m-%d} UTC. Average load per hour, weighted by interval duration.",
-             "headers": ["Hour beginning (UTC)", "Actual load (MW)"], "rows": rows}]
-
-
-def energy_charts_load(start, end):
-    # Energy-Charts adjusts the Dutch load with Statistics Netherlands. Preserve that series identity.
-    data = request("https://api.energy-charts.info/v2/public_power", params={"country": "nl",
-                   "start": start.date().isoformat(), "end": end.date().isoformat()})
-    licence = data.get("license", "")
-    if not (data.get("country") == "nl" and data.get("unit") == "MW" and data.get("interval_minutes") == 15
-            and licence.startswith("CC BY 4.0") and "energy-charts.info" in licence):
-        raise SourceError("review the Energy-Charts source, units or licence")
-    values = {}
-    for record in data["data"]:
-        when = datetime.fromisoformat(record["timestamp"]).astimezone(timezone.utc)
-        if start <= when < end:
-            value = number(record["values"]["load"])
-            if when in values or value < 0:
-                raise SourceError("invalid Energy-Charts load interval")
-            values[when] = value
-    ordered = [start + timedelta(minutes=15*i) for i in range(96)]
-    if set(values) != set(ordered):
-        raise SourceError("incomplete Energy-Charts day")
-    rows = [[f"{hour:02d}:00", round(sum(values[t] for t in ordered[4*hour:4*hour+4])/4, 1)]
-            for hour in range(24)]
-    return [{"title": "Netherlands · Energy-Charts adjusted load", "source": "Fraunhofer ISE Energy-Charts",
-             "note": f"{start:%Y-%m-%d} UTC. Energy-Charts.info (Fraunhofer ISE) adjusts ENTSO-E figures using Statistics Netherlands data. CoolCode averaged each four quarter-hours; CC BY 4.0. The direct ENTSO-E service was unavailable at collection.",
-             "headers": ["Hour beginning (UTC)", "Adjusted load (MW)"], "rows": rows}]
-
-
 def gas_notices(settings, key, now):
     raw = request("https://iip.gie.eu/api", {"x-key": key}, {"size": 100, "page": 1})
     rows = raw.get("data") if isinstance(raw, dict) else raw
@@ -234,7 +158,7 @@ def gas_notices(settings, key, now):
 
 
 READERS = {"aeso": ("AESO_API_KEY", pool_price, 1), "coders": ("CODERS_API_KEY", coders, 90),
-           "entsoe": ("ENTSOE_SECURITY_TOKEN", european_load, 1), "gie": ("GIE_IIP_API_KEY", gas_notices, 1)}
+           "gie": ("GIE_IIP_API_KEY", gas_notices, 1)}
 
 def main():
     directory = ROOT / "web" / SECTION

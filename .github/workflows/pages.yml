@@ -33,7 +33,9 @@ jobs:
           CODERS_API_KEY: ${{ secrets.CODERS_API_KEY }}
           ENTSOE_SECURITY_TOKEN: ${{ secrets.ENTSOE_SECURITY_TOKEN }}
           GIE_IIP_API_KEY: ${{ secrets.GIE_IIP_API_KEY }}
-        run: python scripts/source_views.py
+        run: |
+          python scripts/source_views.py
+          python scripts/europe.py
       - name: Save verified tables
         id: save
         run: |
