@@ -117,8 +117,15 @@ def european_load(settings, key, now):
     start = (now - timedelta(days=3)).replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + timedelta(days=1)
     zone = settings["nl_zone"]
-    raw = request("https://web-api.tp.entsoe.eu/api", params={"securityToken": key, "documentType": "A65", "processType": "A16",
-                  "outBiddingZone_Domain": zone, "periodStart": start.strftime("%Y%m%d%H%M"), "periodEnd": end.strftime("%Y%m%d%H%M")}, xml=True)
+    params = {"securityToken": key, "documentType": "A65", "processType": "A16",
+                  "outBiddingZone_Domain": zone, "periodStart": start.strftime("%Y%m%d%H%M"), "periodEnd": end.strftime("%Y%m%d%H%M")}
+    try:
+        raw = request("https://web-api.tp.entsoe.eu/api", params=params, xml=True)
+    except SourceError as exc:
+        if str(exc) in {"HTTP 502", "HTTP 503", "HTTP 504", "HTTP 599", "connection unavailable"}:
+            print("::warning::ENTSO-E gateway unavailable. Checking the separately attributed Energy-Charts load series.")
+            return energy_charts_load(start, end)
+        raise
     doc = ET.fromstring(raw)
     values = {}
     for series in doc.findall("./{*}TimeSeries"):
@@ -131,7 +138,10 @@ def european_load(settings, key, now):
             if not resolution:
                 raise SourceError("unknown reporting interval")
             step = timedelta(minutes=int(resolution.group(1) or 60))
-            changes = {int(p.findtext("{*}position")): number(p.findtext("{*}quantity")) for p in period.findall("{*}Point")}
+            points = period.findall("{*}Point")
+            changes = {int(p.findtext("{*}position")): number(p.findtext("{*}quantity")) for p in points}
+            if len(changes) != len(points):
+                raise SourceError("duplicate quantity position")
             previous = None
             for i in range(int((stop-begin)/step)):
                 when = begin + i*step
@@ -149,6 +159,32 @@ def european_load(settings, key, now):
         rows.append([f"{hour:02d}:00", round(sum(v*m for v, m in points)/60, 1)])
     return [{"title": "Netherlands · actual total electrical load", "note": f"ENTSO-E Transparency Platform, {start:%Y-%m-%d} UTC. Average load per hour, weighted by interval duration.",
              "headers": ["Hour beginning (UTC)", "Actual load (MW)"], "rows": rows}]
+
+
+def energy_charts_load(start, end):
+    # Energy-Charts adjusts the Dutch load with Statistics Netherlands. Preserve that series identity.
+    data = request("https://api.energy-charts.info/v2/public_power", params={"country": "nl",
+                   "start": start.date().isoformat(), "end": end.date().isoformat()})
+    licence = data.get("license", "")
+    if not (data.get("country") == "nl" and data.get("unit") == "MW" and data.get("interval_minutes") == 15
+            and licence.startswith("CC BY 4.0") and "energy-charts.info" in licence):
+        raise SourceError("review the Energy-Charts source, units or licence")
+    values = {}
+    for record in data["data"]:
+        when = datetime.fromisoformat(record["timestamp"]).astimezone(timezone.utc)
+        if start <= when < end:
+            value = number(record["values"]["load"])
+            if when in values or value < 0:
+                raise SourceError("invalid Energy-Charts load interval")
+            values[when] = value
+    ordered = [start + timedelta(minutes=15*i) for i in range(96)]
+    if set(values) != set(ordered):
+        raise SourceError("incomplete Energy-Charts day")
+    rows = [[f"{hour:02d}:00", round(sum(values[t] for t in ordered[4*hour:4*hour+4])/4, 1)]
+            for hour in range(24)]
+    return [{"title": "Netherlands · Energy-Charts adjusted load", "source": "Fraunhofer ISE Energy-Charts",
+             "note": f"{start:%Y-%m-%d} UTC. Energy-Charts.info (Fraunhofer ISE) adjusts ENTSO-E figures using Statistics Netherlands data. CoolCode averaged each four quarter-hours; CC BY 4.0. The direct ENTSO-E service was unavailable at collection.",
+             "headers": ["Hour beginning (UTC)", "Adjusted load (MW)"], "rows": rows}]
 
 
 def gas_notices(settings, key, now):
@@ -186,6 +222,10 @@ def main():
             if now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
                 print(f"{source}: retained current public capture")
                 continue
+        status_path = destination / (source + "-status.json")
+        status = json.loads(status_path.read_text()) if status_path.exists() else {}
+        if status.get("error") and now - datetime.fromisoformat(status["attempted"]) < timedelta(hours=12):
+            continue
         if not os.environ.get(binding):
             print(f"::warning::{source}: missing {binding}")
             continue
@@ -194,11 +234,16 @@ def main():
             if not data or not all(part.get("headers") and part.get("rows") for part in data):
                 raise SourceError("no usable public rows")
         except SourceError as exc:
-            print(f"::warning::{source}: {exc}. Last good capture retained.")
-            continue
+            error = str(exc)
         except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as exc:
             detail = f": {exc.args[0]}" if isinstance(exc, KeyError) and str(exc.args[0]).isidentifier() else ""
-            print(f"::warning::{source}: unexpected {type(exc).__name__}{detail}. Last good capture retained.")
+            error = f"unexpected {type(exc).__name__}{detail}"
+        else:
+            error = ""
+        if error or status.get("error"):
+            status_path.write_text(json.dumps({"attempted": now.isoformat(timespec="seconds"), "error": error}) + "\n")
+        if error:
+            print(f"::warning::{source}: {error}. Last good capture retained.")
             continue
         record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
         pending = target.with_suffix(".tmp")
@@ -209,10 +254,16 @@ def main():
 
 def tables(view, source):
     path = view / SECTION / "captures" / (source + ".json")
+    state = path.with_name(source + "-status.json")
+    attempt = json.loads(state.read_text()) if state.exists() else {}
+    note = ""
+    if attempt.get("error"):
+        note = (f'<p class="datum">The source did not return a verified table on {escape(attempt["attempted"][:10])} UTC. '
+                'The collector will retry.</p>')
     if not path.exists():
-        return '<p class="datum">Awaiting the first verified capture.</p>'
+        return note or '<p class="datum">Awaiting the first verified capture.</p>' 
     record = json.loads(path.read_text())
-    text = [f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
+    text = [note, f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
     for table in record["tables"]:
         text.append(f'<h2>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
         text.append('<div class="data-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>')
