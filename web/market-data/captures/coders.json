@@ -1,0 +1,90 @@
+{
+  "checked": "2026-12-12T02:04:16+00:00",
+  "source": "coders",
+  "tables": [
+    {
+      "title": "British Columbia’s monthly demand peaks in 2022",
+      "note": "Highest reported hourly demand in each month, from CODERS, Energy Modelling Hub and SESIT. Times follow the source’s local-time column. Ties show the first hour. Units follow the provincial demand data dictionary.",
+      "headers": [
+        "Month",
+        "Peak demand (MW)",
+        "Local time",
+        "Hourly records"
+      ],
+      "rows": [
+        [
+          "2022-01",
+          11221,
+          "Jan 05, 17:00",
+          744
+        ],
+        [
+          "2022-02",
+          10579,
+          "Feb 02, 17:00",
+          672
+        ],
+        [
+          "2022-03",
+          9299,
+          "Mar 11, 18:00",
+          744
+        ],
+        [
+          "2022-04",
+          8542,
+          "Apr 13, 07:00",
+          720
+        ],
+        [
+          "2022-05",
+          7921,
+          "May 13, 07:00",
+          744
+        ],
+        [
+          "2022-06",
+          8436,
+          "Jun 27, 16:00",
+          720
+        ],
+        [
+          "2022-07",
+          9457,
+          "Jul 28, 16:00",
+          744
+        ],
+        [
+          "2022-08",
+          9175,
+          "Aug 17, 16:00",
+          744
+        ],
+        [
+          "2022-09",
+          8513,
+          "Sep 02, 15:00",
+          720
+        ],
+        [
+          "2022-10",
+          8570,
+          "Oct 26, 17:00",
+          744
+        ],
+        [
+          "2022-11",
+          10875,
+          "Nov 29, 17:00",
+          720
+        ],
+        [
+          "2022-12",
+          11965,
+          "Dec 19, 17:00",
+          744
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "checked": "2026-12-12T02:04:16+00:00",
+  "source": "gie",
+  "tables": [
+    {
+      "title": "European gas market notices",
+      "note": "Publication dates of 50 notice records returned on the first page of GIE’s Inside Information Platform. A revision can be a separate record. Days at the edge of this sample can be partial.",
+      "headers": [
+        "Publication date (UTC)",
+        "Notice records in sample"
+      ],
+      "rows": [
+        [
+          "2026-12-11",
+          3
+        ],
+        [
+          "2026-12-10",
+          10
+        ],
+        [
+          "2026-12-09",
+          8
+        ],
+        [
+          "2026-12-08",
+          3
+        ],
+        [
+          "2026-12-07",
+          4
+        ],
+        [
+          "2026-12-06",
+          2
+        ],
+        [
+          "2026-12-05",
+          4
+        ],
+        [
+          "2026-12-04",
+          9
+        ],
+        [
+          "2026-12-03",
+          7
+        ]
+      ]
+    }
+  ]
+}
