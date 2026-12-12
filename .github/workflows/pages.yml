@@ -58,11 +58,15 @@ jobs:
     timeout-minutes: 15
     outputs:
       publish: ${{ steps.identity.outputs.publish }}
+      built_revision: ${{ steps.revision.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.capture-views.outputs.revision || github.sha }}
           persist-credentials: false
+      - name: Record the commit packaged for Pages
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -133,9 +137,10 @@ jobs:
         id: revision
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILT_REVISION: ${{ needs.build.outputs.built_revision }}
         run: |
           latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$latest" = "$GITHUB_SHA" ]; then
+          if [ "$latest" = "$BUILT_REVISION" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"
           else
             echo "Skipping superseded build. Main is now $latest."
