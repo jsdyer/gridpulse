@@ -541,8 +541,22 @@
       "count": 365,
       "checked": "2026-12-12"
     },
+    "SE2": {
+      "name": "Sweden (SE2)",
+      "first": "2025-12-12",
+      "last": "2026-12-11",
+      "count": 365,
+      "checked": "2026-12-12"
+    },
     "SE3": {
       "name": "Sweden (SE3)",
+      "first": "2025-12-12",
+      "last": "2026-12-11",
+      "count": 365,
+      "checked": "2026-12-12"
+    },
+    "SE4": {
+      "name": "Sweden (SE4)",
       "first": "2025-12-12",
       "last": "2026-12-11",
       "count": 365,
