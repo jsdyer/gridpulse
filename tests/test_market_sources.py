@@ -16,6 +16,16 @@ class MarketSources(unittest.TestCase):
     end = start + timedelta(days=1)
     date = "2026-12-08"
 
+    def test_coders_credit_follows_chart_and_capture(self):
+        market = source_views.ROOT / "web/market-data"
+        record = json.loads((market / "captures/coders.json").read_text())
+        self.assertEqual(record["attribution"], source_views.CODERS_CREDIT)
+        page = (market / "bc/index.html").read_text()
+        for term in ("Hendriks", "2023", "CC BY-NC 4.0", "https://creativecommons.org/licenses/by-nc/4.0/",
+                     "https://cme-emh.ca/en/coders/", "highest hourly"):
+            self.assertIn(term, page)
+            self.assertIn(term, json.dumps(record["attribution"]))
+
     def test_daily_refresh_uses_dates_including_alberta_settlement_boundary(self):
         now = self.start + timedelta(hours=9)
         self.assertFalse(source_views.is_current("aeso", "2026-12-07T09:05:00+00:00", now, 1))

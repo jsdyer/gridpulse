@@ -123,6 +123,15 @@ def demand_year(year, key):
     return rows
 
 
+CODERS_CREDIT = {
+    "citation": "Hendriks, R.M., Monroe, J., Cusi, T., Ahnaf, A., Aldana, D., Griffiths, K., Dorman, T., Chhina, A. & McPherson, M. (2023). Canadian Open-Source Database for Energy Research and Systems-Modelling (CODERS)",
+    "source_url": "https://cme-emh.ca/en/coders/",
+    "licence": "CC BY-NC 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "changes": "Grid Pulse filters provincial demand to B.C. and selects the highest hourly value in each local month. Ties use the earliest local hour."
+}
+
+
 def coders(settings, key, now):
     rows = []
     for year in range(settings["bc_start_year"], now.year):
@@ -217,6 +226,7 @@ def main():
             continue
         record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
         if source == "coders":
+            record["attribution"] = CODERS_CREDIT
             record["requested_years"] = [settings["bc_start_year"], now.year - 1]
             if target.exists():
                 merged = {r[0]: r for r in prior["tables"][0]["rows"]}
