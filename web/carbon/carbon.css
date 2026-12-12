@@ -1,0 +1,75 @@
+:root{--a:#006d61;--b:#9c4220;--accent:#c4ed89}
+@media(prefers-color-scheme:dark){:root{--a:#83efd5;--b:#ffb286}}
+.tool-views{max-width:64rem}
+main{padding-top:.45rem;overflow-wrap:anywhere}
+h1{font-size:clamp(2rem,4vw,3.1rem);margin-block:.2rem}
+h2{line-height:1.23;margin-bottom:.45rem}
+p{max-width:78ch;margin-block:.65rem}
+.kicker{font-size:.86rem;text-transform:uppercase;letter-spacing:.12em;color:var(--a);font-weight:760}
+.note{font-size:.94rem;color:var(--muted)}
+#date-form,.actions,#quick,#lows{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}
+#date-form{align-items:end;margin-top:1.3rem}
+#date-form label{margin:0;max-width:100%}
+#day{display:block;min-height:45px;margin-top:.15rem}
+.pale,#quick button{background:var(--surface);color:var(--ink)}
+#quick{margin:1rem 0}
+#quick button{font-weight:500;padding-inline:.72rem}
+button:hover{border-color:var(--ink);text-decoration:underline}
+section{border-radius:.7rem;margin:1rem 0 1.8rem;padding:clamp(.8rem,2.2vw,1.5rem)}
+#edition{margin-bottom:1rem}
+.panels>*{min-width:0;margin:0}
+.area{display:inline-grid;place-items:center;width:1.65rem;height:1.65rem;border-radius:50%;color:var(--surface);font-size:.95rem}
+.area.a{background:var(--a)}
+.area.b{background:var(--b)}
+select,input[type=number]{margin-top:.4rem}
+#headline{font-size:clamp(1.1rem,2.2vw,1.36rem);font-weight:650;margin:1.2rem 0 .7rem}
+#totals>div{background:var(--paper);padding:.75rem 1rem;border-left:5px solid var(--a)}
+#totals>div+div{border-color:var(--b)}
+#totals strong,#totals small{display:block}
+#totals strong{font-size:clamp(1.4rem,3vw,1.92rem);line-height:1.32;font-variant-numeric:tabular-nums}
+#totals b{color:var(--a)}
+#totals>div+div b{color:var(--b)}
+#chart{display:block;cursor:crosshair;width:100%;height:229px;margin:0 0 .55rem;touch-action:pan-y}
+#chart text{font:12px system-ui;fill:var(--muted)}
+#start{padding:0;accent-color:var(--a);cursor:pointer}
+#window{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+#window,#share{font-weight:700;color:var(--a)}
+#lows button{flex:1 1 13rem}
+#lows button+button{background:#ffdab6}
+#share{padding:.5rem}
+hr{margin-block:1.6rem;border:0;border-top:1px solid var(--line)}
+#mix>div{display:grid;grid-template-columns:minmax(4rem,7rem) repeat(2,minmax(0,1fr));align-items:center;gap:1rem;margin-block:.75rem;line-height:1.3}
+#mix span{min-width:0;font-variant-numeric:tabular-nums}
+#mix i{display:block;margin-top:.28rem;height:.62rem;background:var(--a);border-radius:.1rem}
+#mix span+span i{background:var(--b)}
+#rows .run{background:var(--paper);font-weight:bold}
+caption{text-align:left;color:var(--muted)}
+#status:not(:empty),#input-error{background:var(--surface);border-left:4px solid var(--b);padding:.6rem}
+@media(max-width:40rem){
+  #totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+  #totals>div{padding:.5rem;border-width:3px}
+  #totals strong{font-size:1.16rem}
+  #mix>div{gap:.4rem;grid-template-columns:4.7rem repeat(2,minmax(0,1fr));font-size:.92rem}
+  #quick button{font-size:.86rem;padding:.46rem}
+  .tool-views{column-gap:.72rem;font-size:.95rem}
+}
+#headline,#ranking{scroll-margin-top:5.5rem}
+.shortcuts{display:flex;flex-wrap:wrap;gap:0 1rem}
+.text-link{background:none;color:var(--a);border:0;padding:0;text-decoration:underline;text-underline-offset:.22rem;text-align:left}
+#areas td{vertical-align:middle}
+#share{padding:.65rem 1rem;color:#17201c}
+@media(max-width:40rem){
+  header{gap:0;padding-block:.5rem;font-size:.88rem}
+  .tool-views{margin-block:.15rem}
+  .intro{font-size:1rem}
+  #date-form{margin-top:.5rem}
+  #date-form button{padding:.5rem .68rem}
+  .note{font-size:.89rem}
+  #quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;margin-block:.65rem}
+  #quick button{padding:.35rem;font-size:.83rem}
+  .panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .panels label{font-size:.9rem}
+  .panels select,.panels input{font-size:1rem;padding:.38rem}
+  .panels label .area{display:none}
+  #areas th,#areas td{padding:.45rem .2rem;font-size:.92rem}
+}

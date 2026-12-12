@@ -72,6 +72,26 @@ def main():
                     page.locator("#share").click()
                     expect(page.locator("#compare")).to_have_value("same")
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.locator('nav.tool-views a[href$="carbon/"]').click()
+                for width in (320, 390, 1100):
+                    page.set_viewport_size({"width": width, "height": 940})
+                    page.click("#example")
+                    expect(page.locator("#totals")).to_contain_text("1,570 g")
+                    expect(page.locator("#mix")).to_contain_text("83.1%")
+                    page.locator("#lows button").last.click()
+                    expect(page.locator("#totals")).to_contain_text("502.5 g")
+                    expect(page.locator("#window")).to_contain_text("03:30")
+                    page.click("#reset")
+                    page.click("#all")
+                    page.locator("#areas button").first.click()
+                    assert page.input_value("#b") != "13"
+                    page.select_option("#duration", "48")
+                    expect(page.locator("#start")).to_be_disabled()
+                    page.fill("#energy", "0")
+                    expect(page.locator("#report")).to_be_hidden()
+                    page.fill("#energy", "2")
+                    expect(page.locator("#report")).to_be_visible()
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 browser.close()
         finally:

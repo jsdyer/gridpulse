@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare electricity carbon forecasts in Great Britain · Grid Pulse · CoolCode</title>
+<meta name="description" content="Try the same charging session in two parts of Great Britain. Compare half-hourly electricity forecasts, find a lower-carbon start and explore the fuel mix.">
+<link rel="canonical" href="https://coolcode.ca/gridpulse/carbon/">
+<link rel="icon" href="../transmission/tower.svg">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="carbon.css">
+<script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
+<script type="module" src="carbon.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to comparison</a>
+<header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="https://github.com/jsdyer/gridpulse">Grid Pulse source &amp; instructions</a></header>
+<nav class="tool-views" aria-label="Tool views"><a href="../">Canadian grid</a><a href="../market-data/">Market data</a><a href="./" aria-current="page">GB carbon</a></nav>
+<main id="main">
+<p class="kicker">Grid Pulse · Great Britain</p>
+<h1>When would you plug in?</h1>
+<p class="intro">Try a different start for the same amount of electricity. Compare estimated CO₂ in two places.</p>
+<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
+<div class="shortcuts"><button id="jump" class="text-link" disabled>Skip to chart ↓</button><button id="all" class="text-link" disabled>Compare all areas ↓</button></div>
+<form id="date-form">
+  <label for="day">Day in UTC <input type="date" id="day" required></label>
+  <button id="load">Load day</button>
+  <button class="pale" type="button" id="today">Today</button>
+  <button class="pale" type="button" id="tomorrow">Tomorrow</button>
+  <button class="pale" type="button" id="example">Saved example</button>
+</form>
+<p class="note">Only the date goes to the Carbon Intensity API on a lookup or shared forecast. The saved example runs locally.</p>
+<p role="status" id="status">Opening the saved forecast…</p>
+<noscript>Turn on JavaScript for the interactive comparison. The worked example and source links are below.</noscript>
+<section id="workspace" hidden>
+  <h2 id="date-label"></h2>
+  <p id="edition" class="note"></p>
+  <div class="panels">
+    <label><span class="area a">A</span> First area<select id="a"></select></label>
+    <label><span class="area b">B</span> Second area<select id="b"></select></label>
+  </div>
+  <div id="quick" aria-label="Illustrative energy amounts"></div>
+  <div class="panels">
+    <label>Total energy (kWh)<input type="number" min="0" step="any" required id="energy" inputmode="decimal"></label>
+    <label>Time in use<select id="duration"></select></label>
+  </div>
+  <p id="input-error" role="alert" hidden></p>
+  <div id="report">
+    <p id="headline" tabindex="-1"></p>
+    <div id="totals" class="panels" aria-live="polite"></div>
+    <figure>
+      <figcaption>Half-hour forecasts · grams of CO₂ per kWh</figcaption>
+      <p class="note" id="key"></p>
+      <svg xmlns="http://www.w3.org/2000/svg" id="chart" role="img" aria-label="Half-hourly forecast carbon intensity for both areas"></svg>
+      <label for="start">Choose a start on the chart or move the slider <output id="window" for="start"></output></label>
+      <input type="range" min="0" value="0" id="start">
+    </figure>
+    <div id="lows"></div>
+    <p class="note" id="coverage"></p>
+    <div class="actions"><button type="button" class="pale" id="reset">Undo time shift</button><button id="share">Copy comparison link</button><output id="copied"></output><button class="pale" id="csv">Download comparison CSV</button></div>
+    <input aria-label="Comparison link" readonly hidden id="manual-link">
+    <p class="note">Shared links include both areas, the date, start time, energy and duration. Forecasts can be revised. Use the CSV to keep these numbers.</p>
+    <hr>
+    <h2 id="mix-title"></h2>
+    <p class="note">Estimated shares of the electricity used in each area during the first half-hour. Some power comes from outside the area. Rounding can leave totals slightly above or below 100%.</p>
+    <div id="mix"></div>
+    <details id="ranking">
+      <summary>Compare all areas for this run</summary>
+      <p id="rank-date"></p>
+      <p class="note">Choose an area to put it in the second position. Country and GB totals overlap the network areas.</p>
+      <div class="table-scroll"><table><thead><tr><th scope="col">Area</th><th scope="col">CO₂ for this run</th><th scope="col">g CO₂/kWh</th></tr></thead><tbody id="areas"></tbody></table></div>
+    </details>
+    <details>
+      <summary>Inspect the half-hour readings and source rows</summary>
+      <p id="source-info"></p>
+      <p><a id="raw">Original regional forecast (JSON)</a> · <a href="https://carbon-intensity.github.io/api-definitions/">API field guide</a></p>
+      <div class="table-scroll"><table><caption id="table-title"></caption><thead><tr><th scope="col">Start UTC</th><th id="head-a" scope="col">A</th><th id="head-b" scope="col">B</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </details>
+  </div>
+</section>
+<h2>How to read the result</h2>
+<p>Carbon intensity measures grams of CO₂ per kilowatt-hour consumed. We spread the energy evenly over your chosen time, average the half-hour forecasts and multiply by your kWh. Each area’s lowest start uses complete periods available in both places. Times are UTC throughout. During British Summer Time, add one hour for local time.</p>
+<p id="lesson">In the <a href="./">saved example</a>, London’s forecast values from 18:00 to 20:00 UTC on 10 December 2026 were 162, 159, 154 and 153 g CO₂/kWh. Their average was 157. Using 10 kWh evenly over those two hours gives 1,570 g CO₂. Moving the same amount to 03:30 gives about 503 g.</p>
+<p>The model estimates emissions associated with generating the electricity consumed, including imported power and network losses. A zero is the forecast as reported. It does not imply zero lifetime emissions. Changing the time illustrates different average grid conditions. Actual savings depend on how generators respond. Older dates also show forecasts.</p>
+<p>Electricity network regions can cross national borders. The country and GB totals overlap the regions. Northern Ireland is outside this dataset.</p>
+<p>Regional forecasts from the <a href="https://carbonintensity.org.uk/">Carbon Intensity API</a> by National Energy System Operator, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. CoolCode selected the day, calculated comparisons and redrew the data. Independent of the operator. <a href="https://github.com/carbon-intensity/terms">Terms of use</a> · <a href="./example.json">Saved example (JSON)</a></p>
+</main>
+<footer>By Jeffrey Dyer · <a href="https://coolcode.ca/report/?tool=gridpulse">Report an issue</a></footer>
+</body>
+</html>

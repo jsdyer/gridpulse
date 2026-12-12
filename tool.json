@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Compare Canadian electricity generation by source and region. Separate utilities from industrial generators, chart local demand and power flows, or try the Ontario factory bill calculators.",
+  "description": "Compare Canadian electricity generation, demand and power flows. Try Ontario factory bills or shift a charge between hours in two British regions.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -34,7 +34,12 @@
     "interties",
     "industrial generation",
     "Canadian electricity mix",
-    "utility generation"
+    "utility generation",
+    "carbon intensity",
+    "Great Britain",
+    "electricity mix",
+    "Scotland",
+    "NESO"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -42,9 +47,9 @@
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "snapshot",
-    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures. Market charts show Alberta prices, B.C. demand, European country load from Energy-Charts, ENTSO-E day-ahead forecasts by bidding zone and gas notice dates.",
-    "cadence": "Nova Scotia and Newfoundland snapshots checked hourly, PEI gauges daily. Ontario, Quebec, New Brunswick, Nova Scotia hourly files and federal series checked monthly. Alberta covers 2025. BC and Ontario billing examples are dated captures.",
+    "mode": "mixed",
+    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures. Market charts show Alberta prices, B.C. demand, European country load from Energy-Charts, ENTSO-E day-ahead forecasts by bidding zone and gas notice dates. The Carbon Intensity API supplies half-hourly forecasts for Great Britain and regional fuel shares.",
+    "cadence": "Nova Scotia and Newfoundland snapshots checked hourly, PEI gauges daily. Ontario, Quebec, New Brunswick, Nova Scotia hourly files and federal series checked monthly. Alberta covers 2025. BC and Ontario billing examples are dated captures. GB carbon forecasts load on request beside a dated example.",
     "probes": [
       {
         "label": "Nova Scotia load and wind reports",
