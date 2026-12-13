@@ -19,27 +19,30 @@
 </nav>
 <main class="source-view" id="main">
   <h1>Generation mix</h1>
-  <p class="intro">How much electricity comes from wind, sun or water? Compare a Canadian grid with two other grids. Switch from shares to GWh to see how grid size changes the ranking.</p>
+  <p class="intro">Compare a Canadian grid with two others. Try wind on land and at sea to find the closest Canadian match.</p>
   <p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
   <p id="status" role="status">Loading saved readings…</p>
   <div id="explorer" hidden>
     <div class="examples" aria-label="Example comparisons">
       <button type="button" id="northern">Wind · Denmark and Germany</button>
+      <button type="button" id="coastal">Wind on land &amp; at sea</button>
       <button type="button" id="seasons">Solar · Spain and Brazil</button>
     </div>
     <div class="choices">
       <label>Canadian area<select id="area"></select></label>
-      <label>First grid<select id="left"></select></label>
-      <label>Second grid<select id="right"></select></label>
       <label>Source<select id="fuel">
-        <option value="wind">Wind</option><option value="solar">Solar</option>
+        <option value="wind">Wind</option><option value="split">Wind by site</option><option value="solar">Solar</option>
         <option value="both">Wind + solar</option><option value="hydro">Hydro</option>
       </select></label>
+      <label>First grid<select id="left"></select></label>
+      <label>Second grid<select id="right"></select></label>
+      <label hidden>Wind breakdown<select id="partner"></select></label>
       <label>Period<select id="range"></select></label>
       <label>Measure<select id="unit">
         <option value="share">Share (%)</option><option value="gwh">Output (GWh)</option>
       </select></label>
     </div>
+    <p id="wind-note" hidden>The Canadian bar includes all wind. The other two show turbines on land and at sea. Each bar uses its own grid’s total generation.</p>
     <section aria-labelledby="topic">
       <h2 id="topic"></h2>
       <div id="key"></div>
@@ -49,14 +52,21 @@
         <figcaption id="help">Choose a group of bars for exact values. A dash means no complete reading. A dot marks zero.</figcaption>
       </figure>
       <div aria-live="polite">
-        <h3 id="picked"></h3>
+        <h3 id="picked" tabindex="-1"></h3>
         <p id="takeaway"></p>
         <div id="numbers"></div>
+      </div>
+      <div id="neighbour" hidden>
+        <p id="nearest"></p>
+        <button id="match" type="button">Show this region</button>
       </div>
       <p id="coverage"></p>
       <p id="break" hidden>Statistics Canada expanded its survey in January 2016, especially for wind and solar. A jump across that date can reflect better coverage. We omit the Canadian change from 2015 to 2016.</p>
       <p id="dk-break" hidden>Energinet changed its calculation in September 2026. A difference across this date can reflect the new method. We skip year-over-year changes across the break.</p>
-      <a id="share">Link to this comparison</a>
+      <div class="actions">
+        <a id="share">Link to this comparison</a>
+        <a id="download" hidden download="grid-pulse.csv">Download wind breakdown (CSV)</a>
+      </div>
       <details id="inputs" hidden>
         <summary id="input-title"></summary>
         <p>Each file contains one series for the year, in monthly MWh. Look for the local month start in Berlin time. The chart adds all these series for total output.</p>
@@ -74,9 +84,9 @@
   <h2>Sources and coverage</h2>
   <p id="checked"></p>
   <ul>
-    <li>Adapted from <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501">Statistics Canada table 25-10-0015-01</a>, all producer classes. Older solar readings can be unavailable. A component above reported generation is omitted. <span id="ca-date"></span></li>
-    <li>Denmark · adapted from <a href="https://www.energidataservice.dk/tso-electricity/ProductionConsumptionSettlement">Energinet, Production and Consumption – Settlement</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We add hourly production in DK1 and DK2. Solar includes estimated power used on site. Commercial power used on site is excluded throughout. Solar coverage before 2014 is too sparse for comparison. <span id="dk-date"></span></li>
-    <li>Germany · adapted from <a href="https://www.smard.de/en/downloadcenter/download-market-data/">Bundesnetzagentur | SMARD.de</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We sum monthly net generation supplied to the public grid from 2015. Wind includes land and sea. Pumped storage contributes to total generation, separately from hydropower. <span id="de-date"></span></li>
+    <li>Adapted from Statistics Canada, <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501">table 25-10-0015-01</a>, all producer classes for the periods shown. This does not constitute an endorsement by Statistics Canada of this product. Older solar readings can be unavailable. A component above reported generation is omitted. <span id="ca-date"></span></li>
+    <li>Denmark · adapted from <a href="https://www.energidataservice.dk/tso-electricity/ProductionConsumptionSettlement">Energinet, Production and Consumption – Settlement</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We add hourly production in DK1 and DK2. Wind on land combines both onshore size groups and wind at sea combines both offshore groups. Solar includes estimated power used on site. Commercial power used on site is excluded throughout. Solar coverage before 2014 is too sparse for comparison. <span id="dk-date"></span></li>
+    <li>Germany · adapted from <a href="https://www.smard.de/en/downloadcenter/download-market-data/">Bundesnetzagentur | SMARD.de</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The wind breakdown uses series 4067 on land and 1225 at sea. We sum monthly net generation supplied to the public grid from 2015. Wind includes land and sea. Pumped storage contributes to total generation, separately from hydropower. <span id="de-date"></span></li>
     <li><a href="https://www.ree.es/">Red Eléctrica de España</a>, REData national generation structure. Solar combines photovoltaic and solar thermal output. <span id="es-date"></span></li>
     <li><a href="https://dados.ons.org.br/dataset/balanco-energia-subsistema">Operador Nacional do Sistema Elétrico (ONS), Balanço de Energia nos Subsistemas</a> · <a href="https://opendefinition.org/licenses/cc-by/">CC BY</a>. Grid Pulse sums hourly average MW over one-hour intervals for Brazil’s interconnected system (SIN), excluding isolated grids. The total combines hydro, thermal, wind and solar. We omit months missing any hour or source, including clock changes with missing hours. <span id="br-date"></span></li>
   </ul>

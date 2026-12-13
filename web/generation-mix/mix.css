@@ -51,3 +51,12 @@
 .examples button:hover { border-color:var(--local); text-decoration:underline; }
 #numbers a { font-size:.88rem; display:inline-block; margin-top:.2rem; }
 #files { display:flex; flex-wrap:wrap; gap:.6rem 1rem; }
+
+#status:empty { display:none; }
+#wind-note { margin:1rem 0; color:var(--muted); font-size:.95rem; }
+#neighbour { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem;
+  margin-top:1rem; padding:.8rem 1rem; background:var(--paper); border-left:4px solid var(--local); }
+#nearest { margin:0; flex:1 1 24rem; }
+#match { max-width:100%; }
+#explorer .actions { gap:.45rem 1.2rem; margin-bottom:.8rem; }
+#explorer .actions a { padding:.35rem 0; }

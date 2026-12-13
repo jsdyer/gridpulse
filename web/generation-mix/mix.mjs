@@ -26,7 +26,7 @@ export function years(groups) {
 export function periods(groups, range, fuel) {
   const stamps = range === 'years' ? years(groups) :
     Array.from({length: 12}, (_, i) => range + '-' + String(i + 1).padStart(2, '0'));
-  return stamps.map(stamp => ({stamp, values: groups.map(g => reading(g.months, stamp, fuel))}))
+  return stamps.map(stamp => ({stamp, values: groups.map((g, i) => reading(g.months, stamp, Array.isArray(fuel) ? fuel[i] : fuel))}))
     .filter(row => row.values.some(Boolean));
 }
 
@@ -52,4 +52,44 @@ export function comparable(code, stamp, domestic) {
     : stamp < '2026-09' || stamp >= '2027-09';
   return !domestic
     || !stamp.startsWith('2016');
+}
+
+// Compare each Canadian region's total wind with the offshore contribution.
+// Use the unrounded bar value for both selection and ties. Missing is not zero.
+export function closestWind(regions, stamp, target, unit) {
+  if (!target || !Number.isFinite(target[unit])) return null;
+  let distance = Infinity;
+  const matches = [];
+  let count = 0;
+  for (const [code, place] of Object.entries(regions)) {
+    const value = reading(place.months, stamp, 'wind');
+    if (!value) continue;
+    count++;
+    const delta = Math.abs(value[unit] - target[unit]);
+    if (delta < distance) {
+      distance = delta;
+      matches.length = 0;
+    }
+    if (delta === distance) matches.push({code, name: place.name, value});
+  }
+  return matches.length ? {matches, count} : null;
+}
+
+export function windCSV(rows, names, groups) {
+  const table = [['Local period', 'Grid and series', 'Output GWh', 'Total generation GWh',
+    'Share of generation (%)', 'Credit', 'Source page', 'Licence', 'Checked']];
+  for (const {stamp, values} of rows) {
+    values.forEach((v, i) => {
+      const group = groups[i];
+      const credit = i ? 'Aggregated by CoolCode from ' + group.publisher
+        : 'Adapted from Statistics Canada, table 25-10-0015-01, ' + stamp
+          + '. This does not constitute an endorsement by Statistics Canada of this product.';
+      const licence = i ? 'https://creativecommons.org/licenses/by/4.0/'
+        : 'https://www.statcan.gc.ca/en/terms-conditions/open-licence';
+      const edition = group.editions?.[stamp.slice(0,4)];
+      table.push([stamp, names[i], v ? Number(v.gwh.toFixed(6)) : '', v ? Number(v.total.toFixed(6)) : '',
+        v ? Number(v.share.toFixed(6)) : '', credit, group.source, licence, edition?.checked ?? group.checked ?? '']);
+    });
+  }
+  return table.map(row => row.map(field => '"' + String(field).replaceAll('"', '""') + '"').join(',')).join('\r\n') + '\r\n';
 }

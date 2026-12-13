@@ -1,4 +1,4 @@
-import {comparable, gap, lastYear, periods, pick, reading, years} from './mix.mjs';
+import {windCSV, closestWind, comparable, gap, lastYear, periods, pick, reading, years} from './mix.mjs';
 
 const id = name => document.getElementById(name);
 const make = (tag, text) => {
@@ -15,12 +15,18 @@ const change = (amount, unit) => fmt(amount) + (unit === 'share'
 
 function start({places, checked_at}) {
   const query = new URLSearchParams(location.search);
-  const fields = ['area', 'left', 'right', 'fuel', 'range', 'unit'];
+  const fields = ['area', 'left', 'right', 'fuel', 'range', 'unit', 'partner'];
   const {ca, es, br} = places;
   const domestic = Object.keys(places).filter(code => !places[code].editions);
   const foreign = Object.keys(places).filter(code => places[code].editions);
   for (const selector of ['left', 'right']) {
     for (const code of foreign) id(selector).add(new Option(places[code].name.split(' · ')[0], code));
+  }
+  const regions = Object.fromEntries(domestic.filter(code => code !== 'ca').map(code => [code, places[code]]));
+  for (const code of foreign) {
+    if (Object.values(places[code].months).some(m => Number.isFinite(m.offshore) && Number.isFinite(m.onshore))) {
+      id('partner').add(new Option(places[code].name, code));
+    }
   }
   id('left').value = 'es';
   id('right').value = 'br';
@@ -46,12 +52,20 @@ function start({places, checked_at}) {
     id('left').value = left;
     id('right').value = right;
     id('fuel').value = fuel;
-    id('range').value = fuel === 'wind' ? 'years' : overlap.slice(0, 4);
+    id('range').value = fuel === 'solar' ? overlap.slice(0, 4) : 'years';
+    if (fuel === 'split') id('partner').value = left;
     id('unit').value = 'share';
     selected = null;
     draw();
   }
   id('northern').addEventListener('click', () => example('dk', 'de', 'wind'));
+  id('coastal').addEventListener('click', () => example('dk', 'de', 'split'));
+  id('match').addEventListener('click', () => {
+    id('area').value = id('match').value;
+    draw();
+    id('picked').focus({preventScroll:true});
+    id('picked').scrollIntoView({block:'center'});
+  });
   id('seasons').addEventListener('click', () => example('es', 'br', 'solar'));
   id('ca-date').textContent = 'Checked ' + ca.checked + '.';
   id('checked').textContent = 'Collection checked ' + checked_at.slice(0, 10) + ' UTC. The monthly job revisits the current and previous years.';
@@ -60,12 +74,26 @@ function start({places, checked_at}) {
   function draw() {
     const state = Object.fromEntries(fields.map(name => [name, id(name).value]));
     previous = state;
-    const {area, left, right, fuel, range, unit} = state;
-    const keys = [area, left, right];
+    const {area, left, right, fuel, range, unit, partner} = state;
+    const split = fuel === 'split';
+    id('left').parentElement.hidden = id('right').parentElement.hidden = split;
+    id('partner').parentElement.hidden = id('wind-note').hidden = !split;
+    const keys = split ? [area, partner, partner] : [area, left, right];
     const groups = keys.map(k => places[k]);
-    const names = groups.map(p => p.name);
-    const topic = id('fuel').selectedOptions[0].text + (unit === 'share' ? ' share of generation' : ' output (GWh)');
-    const rows = periods(groups, range, fuel);
+    const names = split
+      ? [places[area].name + ' · all wind', places[partner].name + ' · onshore', places[partner].name + ' · offshore']
+      : groups.map(p => p.name);
+    const title = split ? 'Wind' : id('fuel').selectedOptions[0].text;
+    const topic = title + (unit === 'share' ? ' share of generation' : ' output (GWh)');
+    const fuels = split ? ['wind', 'onshore', 'offshore'] : [fuel, fuel, fuel];
+    const rows = periods(groups, range, fuels);
+    const params = split ? {area, fuel, partner, range, unit} : {area, left, right, fuel, range, unit};
+    id('download').hidden = !split || !rows.length;
+    if (split && rows.length) {
+      id('download').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(windCSV(rows, names, groups));
+      id('download').download = ['grid-pulse', area, partner, 'wind', range].join('-') + '.csv';
+    } else id('download').removeAttribute('href');
+    id('neighbour').hidden = true;
     const annual = range === 'years';
     const yearsShown = annual ? calendar : [range];
     const solar = ['pv', 'thermal_solar'];
@@ -151,7 +179,7 @@ function start({places, checked_at}) {
         panel.append(make('b', names[i]), make('strong', v ? display(v, unit) : 'No complete reading'));
         if (!v) return panel;
         const before = !comparable(keys[i], stamp, i === 0) ? null :
-          reading(groups[i].months, lastYear(stamp), fuel);
+          reading(groups[i].months, lastYear(stamp), fuels[i]);
         const parts = fmt(v.gwh) + ' of ' + fmt(v.total) + ' GWh';
         panel.append(make('small', parts + (unit === 'share' ? '' : ' (' + display(v, 'share') + ')')));
         if (before) {
@@ -167,6 +195,29 @@ function start({places, checked_at}) {
         panel.append(source);
         return panel;
       }));
+      if (split) {
+        const offshore = values[2];
+        const grid = places[partner].name;
+        const all = reading(places[partner].months, stamp, 'wind');
+        if (offshore && all?.gwh > 0) {
+          id('takeaway').textContent = 'Offshore turbines produced ' + fmt(100 * offshore.gwh / all.gwh)
+            + '% of the wind power in ' + grid + ', or ' + display(offshore, 'share') + ' of all its electricity generation.';
+        }
+        const nearest = closestWind(regions, stamp, offshore, unit);
+        id('neighbour').hidden = !nearest;
+        if (nearest) {
+          const {matches, count} = nearest;
+          const labels = matches.map(m => m.name + ' (' + display(m.value, unit) + ')');
+          const kind = unit === 'share' ? 'share' : 'output';
+          id('nearest').textContent = labels.join(', ') + (matches.length === 1 ? ' was' : ' were')
+            + ' closest to ' + grid + '’s offshore wind ' + kind + ' of ' + display(offshore, unit)
+            + ' in ' + long(stamp) + '. We compared all wind in ' + count
+            + (count === 1 ? ' Canadian region.' : ' provinces and territories with readings.');
+          id('match').hidden = matches.some(m => m.code === area);
+          id('match').textContent = 'Show ' + matches[0].name;
+          id('match').value = matches[0].code;
+        }
+      }
       const german = keys.includes('de') && places.de.editions[stamp.slice(0, 4)]?.inputs;
       id('inputs').hidden = !german;
       id('files').replaceChildren();
@@ -179,7 +230,7 @@ function start({places, checked_at}) {
           id('files').append(link);
         }
       }
-      const next = '?' + new URLSearchParams({...state, when:stamp});
+      const next = '?' + new URLSearchParams({...params, when:stamp});
       history.replaceState(null, '', next);
       id('share').href = next;
     }
@@ -192,7 +243,7 @@ function start({places, checked_at}) {
       id('numbers').replaceChildren();
       id('inputs').hidden = true;
       id('takeaway').textContent = '';
-      const next = '?' + new URLSearchParams(state);
+      const next = '?' + new URLSearchParams(params);
       history.replaceState(null, '', next);
       id('share').href = next;
     }

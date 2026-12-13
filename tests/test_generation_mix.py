@@ -52,18 +52,39 @@ class GenerationMixTests(unittest.TestCase):
         self.assertEqual(oct25["total"], 745 * 2 * 1.5 * len(headers))
         self.assertEqual(oct25["wind"], 745 * 2 * 1.5 * 4)
         self.assertEqual(oct25["solar"], 745 * 2 * 1.5 * 4)
+        self.assertEqual(oct25["offshore"], 745 * 2 * 1.5 * 2)
+        self.assertEqual(oct25["onshore"], 745 * 2 * 1.5 * 2)
+        # Only the first sea and last land columns produce anything.
+        mixed = [rows[0]]
+        values = ["2" if k == "OffshoreWindLt100MW_MWh" else
+                  "3" if k == "OnshoreWindGe50kW_MWh" else "0" for k in headers]
+        for row in rows[1:]:
+            mixed.append(row.partition("500;")[0] + "500;" + ";".join(values))
+        result = gen.danish("\n".join(mixed), 2025, "2025-11")["2025-10"]
+        self.assertEqual(result["offshore"], 745 * 2 * 2)
+        self.assertEqual(result["onshore"], 745 * 2 * 3)
+        self.assertEqual(result["wind"], result["total"])
         for bad in (rows[:-1], rows + rows[-1:]):
             with self.assertRaises(ValueError):
                 gen.danish("\n".join(bad), 2025, "2025-11")
 
     def test_germany_preserves_local_month_and_sums_components(self):
         def data(url):
-            return json.dumps({"series": [[1735686000000, 1], [1738364400000, None]]})
+            value = 3 if "/4067/" in url else 2 if "/1225/" in url else 1
+            return json.dumps({"series": [[1735686000000, value], [1738364400000, None]]})
         months, urls = gen.german(data, 2025, "2025-03")
         self.assertNotIn("nuclear", urls)
-        self.assertEqual(months, {"2025-01": {"total": 11, "solar": 1, "hydro": 1, "wind": 2}})
+        self.assertEqual(months, {"2025-01": {"total": 14, "solar": 1, "hydro": 1,
+                                              "wind": 5, "onshore": 3, "offshore": 2}})
         with self.assertRaises(ValueError):
             gen.german(lambda _: '{"series":[[1735686000000,null]]}', 2025, "2025-03")
+
+    def test_complete_wind_components_only(self):
+        self.assertNotIn("offshore", gen.month(total=10, wind=5))
+        self.assertEqual(gen.month(total=10, wind=5, onshore=4, offshore=0.999)["wind"], 5)
+        for pair in [(1, None), (None, 1), (1, 2), (6, -1), (4, float("nan"))]:
+            with self.assertRaises(ValueError):
+                gen.month(total=10, wind=5, onshore=pair[0], offshore=pair[1])
 
     def test_saved_data_preserves_all_canadian_regions_and_consistent_status(self):
         doc = json.loads(gen.OUT.read_text())
@@ -78,6 +99,10 @@ class GenerationMixTests(unittest.TestCase):
         self.assertEqual(len(shared), status["measurements"])
         self.assertEqual(doc["checked_at"], status["checked_at"])
         self.assertLess(max(shared), doc["checked_at"][:7])
-        for place in places.values():
+        for code, place in places.items():
             for item in place["months"].values():
                 self.assertEqual(gen.month(**item), item)
+                if code in {"dk", "de"}:
+                    self.assertAlmostEqual(item["wind"], item["offshore"] + item["onshore"], delta=0.001001)
+                else:
+                    self.assertNotIn("offshore", item)

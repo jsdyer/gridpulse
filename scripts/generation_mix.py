@@ -30,8 +30,9 @@ COLUMNS = {"hydro": "val_gerhidraulica", "wind": "val_gereolica",
 DENMARK = ("https://api.energidataservice.dk/dataset/ProductionConsumptionSettlement/download"
            "?format=csv&start={year}-01-01&end={end}&limit=0")
 ENERGINET = "https://www.energidataservice.dk/tso-electricity/ProductionConsumptionSettlement"
-WIND_DK = ("OffshoreWindLt100MW_MWh", "OffshoreWindGe100MW_MWh",
-           "OnshoreWindLt50kW_MWh", "OnshoreWindGe50kW_MWh")
+OFFSHORE_DK = ("OffshoreWindLt100MW_MWh", "OffshoreWindGe100MW_MWh")
+ONSHORE_DK = ("OnshoreWindLt50kW_MWh", "OnshoreWindGe50kW_MWh")
+WIND_DK = (*OFFSHORE_DK, *ONSHORE_DK)
 SOLAR_DK = ("SolarPowerLt10kW_MWh", "SolarPowerGe10Lt40kW_MWh", "SolarPowerGe40kW_MWh",
             "SolarPowerSelfConMWh")
 BASE_DK = ("CentralPowerMWh", "LocalPowerMWh", "HydroPowerMWh", *WIND_DK, *SOLAR_DK)
@@ -45,8 +46,15 @@ DE_FIELDS = {1223: "lignite", 1224: "nuclear", 1225: "offshore", 1226: "hydro",
 NATIONAL = ("ca", "es", "br", "dk", "de")
 
 
-def month(total, hydro=None, wind=None, solar=None):
+def month(total, hydro=None, wind=None, solar=None, *, onshore=None, offshore=None):
     values = dict(total=total, hydro=hydro, wind=wind, solar=solar)
+    if onshore is not None or offshore is not None:
+        # The components are rounded to 0.001 MWh after summing. Allow one
+        # unit at that precision when checking already rounded saved rows.
+        if (None in (wind, onshore, offshore)
+                or abs(onshore + offshore - wind) > 0.001001):
+            raise ValueError("Wind components do not reconcile")
+        values.update(onshore=onshore, offshore=offshore)
     if not total or any(v is not None and (not math.isfinite(v) or v < 0 or v > total)
                         for v in values.values()):
         raise ValueError("Invalid electricity mix")
@@ -172,7 +180,10 @@ def danish(text, year, end):
         # Take signed corrections as supplied, including estimates of solar self-use.
         sums = {k: math.fsum(column) for k, column in data.items()}
         out[stamp] = month(math.fsum(sums.values()), sums["HydroPowerMWh"],
-                           math.fsum(sums[k] for k in WIND_DK), math.fsum(sums[k] for k in SOLAR_DK) if year >= 2014 else None)
+                           math.fsum(sums[k] for k in WIND_DK),
+                           math.fsum(sums[k] for k in SOLAR_DK) if year >= 2014 else None,
+                           onshore=math.fsum(sums[k] for k in ONSHORE_DK),
+                           offshore=math.fsum(sums[k] for k in OFFSHORE_DK))
     if not out:
         raise ValueError("No complete Energinet months")
     return out
@@ -200,7 +211,8 @@ def german(fetch, year, end):
     for stamp, row in sorted(values.items()):
         if all(row.get(k) is not None for k in urls):
             out[stamp] = month(math.fsum(row.values()), row["hydro"],
-                               row["offshore"] + row["onshore"], row["solar"])
+                               row["offshore"] + row["onshore"], row["solar"],
+                               onshore=row["onshore"], offshore=row["offshore"])
     if not out:
         raise ValueError("No complete SMARD months")
     return out, urls
