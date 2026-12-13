@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Compare electricity generation in Canada, Spain and Brazil · Grid Pulse</title>
+  <meta name="description" content="Compare monthly and yearly wind, solar and hydro generation in Canada, its provinces and territories, Spain and Brazil’s interconnected grid.">
+  <link rel="canonical" href="https://coolcode.ca/gridpulse/generation-mix/">
+  <link rel="icon" href="../transmission/tower.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="mix.css">
+  <script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to comparison</a>
+<header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="https://github.com/jsdyer/gridpulse">Grid Pulse source &amp; instructions ↗</a></header>
+<nav class="tool-views" aria-label="Tool views">
+  <a href="../">Canadian grid</a><a href="./" aria-current="page">Generation mix</a><a href="../market-data/">Market data</a><a href="../carbon/">GB carbon</a>
+</nav>
+<main class="source-view" id="main">
+  <h1>Generation mix</h1>
+  <p class="intro">How much electricity comes from wind, sun or water? Compare Canada with Spain and Brazil’s interconnected grid. Try solar in January and July to see how seasons differ.</p>
+  <p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
+  <p id="status" role="status">Loading saved readings…</p>
+  <div id="explorer" hidden>
+    <div class="choices">
+      <label>Canadian area<select id="area"></select></label>
+      <label>Source<select id="fuel">
+        <option value="wind">Wind</option><option value="solar">Solar</option>
+        <option value="both">Wind + solar</option><option value="hydro">Hydro</option>
+      </select></label>
+      <label>Period<select id="range"></select></label>
+      <label>Measure<select id="unit">
+        <option value="share">Share of total (%)</option><option value="gwh">Output (GWh)</option>
+      </select></label>
+    </div>
+    <section aria-labelledby="topic">
+      <h2 id="topic"></h2>
+      <div id="key"></div>
+      <p id="break" hidden>Statistics Canada expanded its survey in January 2016, especially for wind and solar. A jump across that date can reflect better coverage. We omit the Canadian change from 2015 to 2016.</p>
+      <figure>
+        <div id="scale"></div>
+        <div id="bars" role="group" aria-labelledby="topic" aria-describedby="help"></div>
+        <figcaption id="help">Choose a group of bars for exact values. A dash means no complete reading. A dot marks zero.</figcaption>
+      </figure>
+      <div aria-live="polite">
+        <h3 id="picked"></h3>
+        <p id="takeaway"></p>
+        <div id="numbers"></div>
+      </div>
+      <p id="coverage"></p>
+      <a id="share">Link to this comparison</a>
+      <details>
+        <summary>View all plotted values</summary>
+        <div class="table-scroll"><table><caption id="caption"></caption><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+      </details>
+    </section>
+  </div>
+  <h2>What counts as generation?</h2>
+  <p>The chart shows electricity produced within each system. It excludes imports. A share divides the selected output by all generation in the same area and period. A gigawatt-hour (GWh) is 1,000 megawatt-hours (MWh). Compare shares to allow for differences in grid size.</p>
+  <p>We use each publisher’s local months. A year needs all twelve months and uses their summed output and total. The grids can count small generators, rooftop solar and pumped storage differently. These shares describe the reported generation mix, which can differ from the electricity used by customers.</p>
+  <h2>Sources and coverage</h2>
+  <p id="checked"></p>
+  <ul>
+    <li>Adapted from <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501">Statistics Canada table 25-10-0015-01</a>, all producer classes. Older solar readings can be unavailable. A component above reported generation is omitted. <span id="ca-date"></span></li>
+    <li><a href="https://www.ree.es/">Red Eléctrica de España</a>, REData national generation structure. Solar combines photovoltaic and solar thermal output. <span id="es-date"></span></li>
+    <li><a href="https://dados.ons.org.br/dataset/balanco-energia-subsistema">Operador Nacional do Sistema Elétrico (ONS), Balanço de Energia nos Subsistemas</a> · <a href="https://opendefinition.org/licenses/cc-by/">CC BY</a>. Grid Pulse sums hourly average MW over one-hour intervals for Brazil’s interconnected system (SIN), excluding isolated grids. The total combines hydro, thermal, wind and solar. We omit months missing any hour or source, including clock changes with missing hours. <span id="br-date"></span></li>
+  </ul>
+  <p>Grid Pulse calculates the comparisons independently. Choices stay in this page’s URL. No selections go to the electricity providers. <a href="./series.json">Monthly inputs and edition dates (JSON)</a> · <a href="../monthly-generation/">Explore Canadian generation</a></p>
+  <noscript>Turn on JavaScript to use the interactive chart.</noscript>
+</main>
+<script type="module" src="app.mjs"></script>
+</body></html>

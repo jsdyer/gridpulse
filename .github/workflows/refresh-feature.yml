@@ -27,6 +27,10 @@ jobs:
         id: generation
         continue-on-error: true
         run: python scripts/refresh_feature.py
+      - name: Refresh Canadian, Spanish and Brazilian generation mix
+        id: mix
+        continue-on-error: true
+        run: python scripts/generation_mix.py
       - name: Refresh Nova Scotia hourly load archive
         id: hourly
         continue-on-error: true
@@ -57,7 +61,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add web/monthly-generation/ web/data/atlantic/ web/data/regional/*.json.gz
+          git add web/generation-mix/*.json web/monthly-generation/ web/data/atlantic/ web/data/regional/*.json.gz
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh official collection'
             if ! git push origin HEAD:main; then
@@ -70,7 +74,7 @@ jobs:
             gh workflow run pages.yml --ref main
           fi
       - name: Report incomplete sources
-        if: steps.generation.outcome == 'failure' || steps.hourly.outcome == 'failure' || steps.balance.outcome == 'failure' || steps.on_archive.outcome == 'failure' || steps.nb_archive.outcome == 'failure' || steps.qc_archive.outcome == 'failure'
+        if: steps.mix.outcome == 'failure' || steps.generation.outcome == 'failure' || steps.hourly.outcome == 'failure' || steps.balance.outcome == 'failure' || steps.on_archive.outcome == 'failure' || steps.nb_archive.outcome == 'failure' || steps.qc_archive.outcome == 'failure'
         run: |
           echo 'A source refresh failed. Its previous edition was retained.'
           exit 1
