@@ -21,6 +21,7 @@ PEI_ARCHIVE='https://energy.reinvented.net/archive/index.php'
 PEI_PROVINCE='https://www.princeedwardisland.ca/en/feature/renewable-energy-indicators'
 FEDERAL='https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001601'
 BALANCE_COLUMNS=['Total generation','Total receipts','Total deliveries','Total electricity available for use within specific geographic border']
+EXCHANGE_COLUMNS=['Receipts from other provinces','Deliveries to other provinces','Deliveries to the United States']
 PROVINCES={'ns':'Nova Scotia','pe':'Prince Edward Island'}
 REGIONS={**PROVINCES,'bc':'British Columbia','ab':'Alberta','sk':'Saskatchewan','mb':'Manitoba',
          'on':'Ontario','qc':'Quebec','nb':'New Brunswick','nl':'Newfoundland and Labrador',
@@ -117,24 +118,37 @@ def pei_rows(data):
     return sorted(rows,key=lambda row:row[0])
 
 
-def balance_rows(data):
+def balance_rows(data, *, include_exchanges=False):
     output={p:{} for p in REGIONS}
+    exchanges={p:{} for p in REGIONS if p not in TERRITORIES}
     by_name={name:p for p,name in REGIONS.items()}
     with zipfile.ZipFile(io.BytesIO(data)) as z, io.TextIOWrapper(z.open('25100016.csv'),encoding='utf-8-sig') as f:
         for row in csv.DictReader(f):
             province=by_name.get(row['GEO'])
             component=row['Electric power, components']
-            if not province or component not in BALANCE_COLUMNS:
+            if not province:continue
+            if component in BALANCE_COLUMNS:
+                bucket=output
+            elif include_exchanges and component in EXCHANGE_COLUMNS and province in exchanges:
+                bucket=exchanges
+            else:
                 continue
             if row['UOM']!='Megawatt hours' or row['SCALAR_FACTOR']!='units':
                 raise ValueError('Unexpected electricity units')
-            month=output[province].setdefault(row['REF_DATE'],{})
+            month=bucket[province].setdefault(row['REF_DATE'],{})
             if component in month:raise ValueError('Duplicate monthly electricity component')
             month[component]=[int(row['VALUE']) if row['VALUE'] else None,row['STATUS']]
     for code,history in output.items():
         expected={BALANCE_COLUMNS[0],BALANCE_COLUMNS[-1]} if code in TERRITORIES else set(BALANCE_COLUMNS)
         if not history or not all(set(row)==expected for row in history.values()):
             raise ValueError('Incomplete monthly balance')
+    if include_exchanges:
+        for province, series in exchanges.items():
+            if set(series)!=set(output[province]) or not all(set(EXCHANGE_COLUMNS[:2]) <= cells.keys() for cells in series.values()):
+                raise ValueError('Incomplete provincial exchange archive')
+            if province!='pe' and not any(EXCHANGE_COLUMNS[2] in cells for cells in series.values()):
+                raise ValueError('Missing US deliveries series')
+        return output,exchanges
     return output
 
 
@@ -177,7 +191,9 @@ def refresh(key):
                'rows':pei_rows(get(PEI_ARCHIVE,85_000_000))}
     else:
         url='https://www150.statcan.gc.ca/n1/tbl/csv/25100016-eng.zip?download=1'
-        fresh={'history':balance_rows(get(url,15_000_000)),'columns':BALANCE_COLUMNS,'source':FEDERAL}
+        history,exchanges=balance_rows(get(url,15_000_000),include_exchanges=True)
+        fresh={'history':history,'columns':BALANCE_COLUMNS,'source':FEDERAL,
+               'exchanges':exchanges,'exchange_columns':EXCHANGE_COLUMNS}
     fresh['checked_at']=checked
     if path.exists():
         old=json.loads(path.read_text())
