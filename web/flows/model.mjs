@@ -81,6 +81,22 @@ export function monthYears(source) {
   return years;
 }
 
+// Keep observations on the same calendar month when looking across years.
+export function seasonHistory(years) {
+  const rows = new Map();
+  for (const frames of years.values()) for (const f of frames) {
+    const key = f.stamp.slice(5);
+    if (!rows.has(key)) rows.set(key,[]);
+    rows.get(key).push(f);
+  }
+  return new Map([...rows].sort(([a],[b])=>a.localeCompare(b)));
+}
+
+export function netRatio(point, area) {
+  const g = point.generation;
+  return finite(g) && g>0 && finite(point[area]) ? 100 * point[area] / g : null;
+}
+
 export function stats(series) {
   const ix=series.map((v,i)=>i).filter(i=>finite(series[i]));
   const low=ix.reduce((a,i)=>series[i]<series[a]?i:a,ix[0]);
@@ -93,9 +109,9 @@ export function csv(frames, nb) {
   const rows=nb ?
     [['Atlantic hour','NB demand MW', ...Object.values(routes).map(r=>'to '+r.name+' MW'),'US net MW','Provinces net MW','Combined net MW'],
       ...frames.map(f=>[f.stamp,f.demand,...Object.keys(routes).map(k=>f[k]),f.us,f.provinces,f.net])] :
-    [['Month','Area','Generation MWh','Total receipts MWh','Received from provinces MWh','Delivered to provinces MWh','Provinces net MWh','Received from US (derived) MWh','Delivered to US MWh','US net MWh'],
+    [['Month','Area','Generation MWh','Total receipts MWh','Received from provinces MWh','Delivered to provinces MWh','Provinces net MWh','Received from US (derived) MWh','Delivered to US MWh','US net MWh','Provinces net as % of generation','US net as % of generation'],
       ...frames.flatMap(f=>Object.keys(regions).map(k=>{
-        const d=f[k];return [f.stamp,regions[k][0],d.generation,d.total,d.from,d.to,d.provinces,d.usIn,d.usOut,d.us];
+        const d=f[k];return [f.stamp,regions[k][0],d.generation,d.total,d.from,d.to,d.provinces,d.usIn,d.usOut,d.us,netRatio(d,"provinces"),netRatio(d,"us")];
       }))];
   return rows.map(row=>row.join(',')).join('\r\n')+'\r\n';
 }

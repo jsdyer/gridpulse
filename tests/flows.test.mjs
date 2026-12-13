@@ -50,3 +50,25 @@ test('no reversal across an absent point',()=>{
   assert.deepEqual(stats([1,null,-4,-3,2,0,-1]),{low:2,high:4,changes:[4],samples:6});
   assert.equal(stats([null,null]).high,undefined);
 });
+
+import {netRatio,seasonHistory} from '../web/flows/model.mjs';
+
+test('one January per year, energy and generation-relative balances use the same coverage',()=>{
+  const raw=JSON.parse(readFileSync(new URL('../web/data/atlantic/balance.json',import.meta.url)));
+  const years=monthYears(raw), january=seasonHistory(years).get('01');
+  assert.equal(january.length,years.size);
+  assert.deepEqual(january.map(frame=>frame.stamp),[...years.keys()].map(year=>year+'-01'));
+  for(const frame of january){
+    assert.equal(netRatio(frame.nu,'us'),null);
+    assert.equal(netRatio(frame.pe,'us'),null);
+    const d=frame.bc;
+    if(Number.isFinite(d.us))assert.equal(netRatio(d,'us'),100*(d.usOut-d.usIn)/d.generation);
+  }
+  assert.match(csv(january,false),/US net as % of generation/);
+});
+test('net inward values over 100 percent are valid and unavailable denominators stay blank',()=>{
+  for(const generation of [0,null,-100])assert.equal(netRatio({generation,us:2},'us'),null);
+  assert.equal(netRatio({generation:5,us:-9},'us'),-180);
+  assert.equal(netRatio({generation:5,us:0},'us'),0);
+  assert.equal(netRatio({generation:5,us:null},'us'),null);
+});

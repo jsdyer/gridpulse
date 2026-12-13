@@ -102,3 +102,9 @@ tr.current { background:#9aaf8033; }
 #day::-webkit-date-and-time-value { text-align:left; }
 #tiles button:is(.out,.in,.gen)::after { content:''; background:var(--tone); position:absolute; inset:auto .18rem .15rem; height:.18rem; border-radius:.2rem; transform:scaleX(var(--intensity)); }
 @media(max-width:480px){ #tiles button b{font-size:clamp(.56rem,2.7cqi,.75rem)} }
+#axis-options { flex:1.25 1 13rem; }
+@media(max-width:38rem){
+ #axis-options { flex-basis:100%; }
+ #scale-options { flex:1.2 1 50%; }
+ .controls label { flex-basis:38%; }
+}

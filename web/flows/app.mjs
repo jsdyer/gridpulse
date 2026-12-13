@@ -1,4 +1,4 @@
-import {fields,finite,hourDays,monthYears,routes,regions,modes,stats,csv} from './model.mjs';
+import {seasonHistory,netRatio,fields,finite,hourDays,monthYears,routes,regions,modes,stats,csv} from './model.mjs';
 
 const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
@@ -17,7 +17,7 @@ function svg(tag,attrs,parent){
   parent.append(node);return node;
 }
 const compact=n=>n.toLocaleString('en-CA',{maximumFractionDigits:2});
-const value=(v,unit)=>finite(v)?compact(v)+' '+unit:'Unreported';
+const value=(v,unit)=>finite(v)?(unit==='%' ? (v!==0&&Math.abs(v)<.01?'<0.01':compact(v))+'%' : compact(v)+' '+unit):'Unreported';
 const monthName=(stamp,short=false)=>new Date(stamp.slice(0,7)+'-01T12:00Z').toLocaleString('en-CA',{month:short?'short':'long',year:'numeric',timeZone:'UTC'});
 const dayName=stamp=>new Date(stamp.slice(0,10)+'T12:00Z').toLocaleString('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const clock=stamp=>stamp.slice(11,16)+' UTC'+stamp.slice(16,19);
@@ -33,10 +33,16 @@ const sources={nb:'../data/views/nb-hourly.json',monthly:'../data/atlantic/balan
 const saved={}, remember={};
 let mode, nb, focus, archive, data, frames, cursor, series, info, timer, limit, urlCSV, token=0;
 const choice=()=>nb?hourlyNames:names;
-const unit=()=>nb?'MW':'MWh';
-const pickValue=f=>nb?f[focus]:f[focus][mode];
+$('axis').value=options.get('axis')==='season'?'season':'year';
+$('scale').value=options.get('scale')==='ratio'?'ratio':'energy';
+const seasonal=()=>!nb && $('axis').value==='season';
+const ratio=()=>!nb && mode!=='generation' && $('scale').value==='ratio';
+const unit=()=>nb?'MW':ratio()?'%':'MWh';
+const periodKey=stamp=>seasonal()?stamp.slice(5):stamp.slice(0,nb?10:4);
+const valueAt=point=>ratio()?netRatio(point,mode):point[mode];
+const pickValue=f=>nb?f[focus]:valueAt(f[focus]);
 const choiceTitle=()=>choice()[focus];
-const shortLabel=stamp=>nb?stamp.slice(11,16):monthName(stamp,true);
+const shortLabel=stamp=>nb?stamp.slice(11,16):seasonal()?stamp.slice(0,4):monthName(stamp,true);
 const previous=()=>cursor?cursor-1:frames.length-1;
 const next=()=>(cursor+1)%frames.length;
 function pause(){
@@ -58,24 +64,28 @@ function choose(key){
   buildTimeline();show(cursor);
 }
 function sourceRefresh(){
-  const rows=nb?data.days:data.years;
+  $('axis-options').hidden=nb;
+  $('scale-options').hidden=nb || mode==='generation';
+  const rows=nb?data.days:seasonal()?seasonHistory(data.years):data.years;
   const periods=[...rows.keys()];
   text('scope',nb?'Connection with NB':'Province or territory');
-  text('period',nb?'Day in Atlantic time':'Year');
-  const label=nb?'hour':'month';
+  text('period',nb?'Day in Atlantic time':seasonal()?'Month':'Year');
+  const label=nb?'hour':seasonal()?'year':'month';
   text('prev','◀︎');text('next','▶︎');
   $('prev').setAttribute('aria-label','Previous '+label);
   $('next').setAttribute('aria-label','Next '+label);
   $('diagram').hidden=!nb;$('tiles').hidden=nb;
-  text('boardTitle',nb?'NB · MW':mode==='generation'?'Output · GWh':mode==='us'?'US · GWh':'Provinces · GWh');
+  text('boardTitle',nb?'NB · MW':mode==='generation'?'Output · GWh':(mode==='us'?'US':'Provinces')+(ratio()?' · % of output':' · GWh'));
   $('legend').replaceChildren();
   for(const [kind,label] of mode==='generation'?[['gen','Generation'],['gap','Missing']]:
       [['out',nb?'Out of NB':'Net out'],['in',nb?'Into NB':'Net in'],['zero','Balanced'],['gap','Missing']]){
     const span=el('span',label);span.className=kind;$('legend').append(span);
   }
   const at=remember[nb?'nb':'monthly']?.stamp||'';
-  const validPeriod=rows.has(at.slice(0,nb?10:4));
-  const period=validPeriod?at.slice(0,nb?10:4):periods.at(-1);
+  const validPeriod=rows.has(periodKey(at));
+  const spans = [...(nb ? data.days : data.years).values()];
+  const first=spans[0][0].stamp, last=spans.at(-1).at(-1).stamp;
+  const period=validPeriod?periodKey(at):periodKey(last);
   const wanted=remember[nb?'nb':'monthly']?.focus;
   focus=Object.hasOwn(choice(),wanted)?wanted:(nb?'net':'bc');
   optionList('focus',Object.entries(choice()),focus);
@@ -83,11 +93,12 @@ function sourceRefresh(){
   $('window').hidden=nb;
   if(nb){
     $('day').min=periods[0];$('day').max=periods.at(-1);$('day').value=period;
+  }else if(seasonal()){
+    optionList('window',periods.map(k=>[k,new Date('2001-'+k+'-01T12:00Z').toLocaleString('en-CA',{month:'long',timeZone:'UTC'})]),period);
   }else optionList('window',periods.reverse().map(k=>[k,k]),period);
   archive=rows;
-  const first=[...rows.values()][0][0].stamp,last=[...rows.values()].at(-1).at(-1).stamp;
   text('hint',(nb?'Choose a connection or an hourly bar. ':'Select a region or a monthly bar. ')+
-    'The replay covers one '+(nb?'day':'year')+' at a time. Available from '+(nb?dayName(first):monthName(first))+' to '+(nb?dayName(last):monthName(last))+'.');
+    (seasonal()?'Each step moves one year in the selected calendar month. ':'The replay covers one '+(nb?'day':'year')+' at a time. ')+'Available from '+(nb?dayName(first):monthName(first))+' to '+(nb?dayName(last):monthName(last))+'.');
   selectWindow(at);
 }
 function selectWindow(stamp=''){
@@ -104,13 +115,13 @@ function selectWindow(stamp=''){
   const i=wanted>=0?wanted:(nb?Math.min(8,frames.length-1):frames.length-1);
   const keys=Object.keys(regions);
   limit=nb?Math.max(1,...frames.flatMap(f=>Object.keys(routes).map(k=>Math.abs(f[k]||0)))):
-    Math.max(1,...frames.flatMap(f=>keys.map(k=>Math.abs(f[k][mode]||0))));
+    Math.max(1,...frames.flatMap(f=>keys.map(k=>Math.abs(valueAt(f[k])||0))));
   $('scrub').max=frames.length-1;
   for(const id of ['play','next','prev','scrub'])$(id).disabled=frames.length===1;
   if(urlCSV)URL.revokeObjectURL(urlCSV);
   urlCSV=URL.createObjectURL(new Blob([csv(frames,nb)],{type:'text/csv'}));
   $('download').href=urlCSV;
-  $('download').download='grid-'+(nb?'nb-':'canada-')+windowKey+'.csv';
+  $('download').download='grid-'+(nb?'nb-':seasonal()?'canada-month-':'canada-')+windowKey+'.csv';
   buildTimeline();show(i);
 }
 function buildTimeline(){
@@ -118,14 +129,14 @@ function buildTimeline(){
   info=stats(series);
   const scale=Math.max(...series.filter(finite).map(Math.abs),1);
   const isGen=mode==='generation';
-  const title=choiceTitle()+' · '+(isGen?'generated':'net outward')+' '+unit();
-  text('key',isGen?'Bar height shows electricity generated each month.':'Above the line means more power went out. Below the line means more came in. A reversal marks two consecutive readings on opposite sides of zero.');
+  const title=choiceTitle()+' · '+(isGen?'generated':'net outward')+' '+(ratio()?'as % of output':unit());
+  text('key',isGen?'Bar height shows electricity generated for each month shown.':'Above the line means more power went out. Below the line means more came in. A reversal marks a switch between adjacent '+(seasonal()?'years.':nb?'hours.':'months.'));
   text('seriesName',title);text('sample',info.samples+' of '+frames.length+' readings');
   const bars=$('bars');bars.replaceChildren();
   bars.classList.toggle('positive',isGen);
   const body=$('body');body.replaceChildren();
   const labels=nb?['Local time','PEI','Nova Scotia','Quebec','ISO New England','N. Maine','Net from NB']:
-    ['Month','Generated','Total receipts','From provinces','To provinces','From US¹','To US','Provinces net','US net'];
+    ['Month','Generated','Total receipts','From provinces','To provinces','From US¹','To US','Provinces net','US net','Prov. net / output','US net / output'];
   const header=el('tr');header.append(...labels.map(s=>el('th',s)));$('head').replaceChildren(header);
   text('caption',nb?'Hourly averages in MW. Positive leaves NB.':'Monthly MWh · '+choiceTitle()+'. Positive net leaves the region. ¹Calculated as total receipts less receipts from provinces.');
   frames.forEach((f,i)=>{
@@ -135,8 +146,8 @@ function buildTimeline(){
     mark.style.height=(v?Math.max(2,Math.abs(v)/scale*(isGen?98:48)):2)+'%';
     button.append(mark);button.onclick=()=>jump(i);bars.append(button);
     const d=f[focus];
-    const values=nb?[f.pe,f.ns,f.qc,f.ne,f.me,f.net]:[d.generation,d.total,d.from,d.to,d.usIn,d.usOut,d.provinces,d.us];
-    const row=el('tr');row.append(el('th',nb?clock(f.stamp):f.stamp),...values.map(x=>el('td',finite(x)?compact(x):'—')));body.append(row);
+    const values=nb?[f.pe,f.ns,f.qc,f.ne,f.me,f.net]:[d.generation,d.total,d.from,d.to,d.usIn,d.usOut,d.provinces,d.us,netRatio(d,'provinces'),netRatio(d,'us')];
+    const row=el('tr');row.append(el('th',nb?clock(f.stamp):f.stamp),...values.map((x,j)=>el('td',finite(x)?compact(x)+(!nb && j>=8?'%':''):'—')));body.append(row);
   });
   $('ends').replaceChildren(...[0,Math.floor(frames.length/2),frames.length-1].map(i=>el('span',shortLabel(frames[i].stamp))));
   for(const key of ['low','high']){
@@ -192,13 +203,13 @@ function drawHours(f){
 }
 function drawMonths(f){
   for(const [key,[name]] of Object.entries(regions)){
-    const v=f[key][mode],tile=$('tile-'+key);
+    const v=valueAt(f[key]),tile=$('tile-'+key);
     tile.className=tone(v);
     tile.style.setProperty('--intensity',String(.12+.55*Math.sqrt(Math.abs(v||0)/limit)));
-    const gwh=Math.abs(v)/1000;
-    tile.querySelector('b').textContent=!finite(v)?'—':v!==0&&gwh<.1?'<0.1':compact(Math.round(gwh*10)/10);
+    const shown=Math.abs(v)/(ratio()?1:1000);
+    tile.querySelector('b').textContent=!finite(v)?'—':v!==0&&shown<.1?'<0.1':compact(Math.round(shown*10)/10);
     tile.querySelector('small').textContent=direction(v)||(finite(v)?(mode==='generation'?'':'even'):'');
-    tile.title=name+' · '+magnitude(v,'MWh');tile.setAttribute('aria-label',tile.title);selected(tile,key===focus);
+    tile.title=name+' · '+magnitude(v,unit());tile.setAttribute('aria-label',tile.title);selected(tile,key===focus);
   }
 }
 function facts(items){
@@ -238,7 +249,10 @@ function show(i){
     const qty=x=>value(x,'MWh');
     facts(generation?[['Same month last year',qty(prior)],['Net to provinces',magnitude(d.provinces,'MWh')],['Net to US',magnitude(d.us,'MWh')]]:
       [['Delivered',qty(mode==='us'?d.usOut:d.to)],['Received',qty(mode==='us'?d.usIn:d.from)],['Generated',qty(d.generation)]]);
-    text('explain','Tiles show rounded GWh. Stronger colour means a larger magnitude relative to this year’s peak.'+(generation?'':' Dashes mark gaps. Territorial exchanges are unavailable.'));
+    if(ratio()){
+      text('context',finite(v)?magnitude(d[mode],'MWh')+' in net trade with '+area+' relative to '+qty(d.generation)+' generated locally.':'A net balance and positive generation are both required for this ratio.');
+    }
+    text('explain',(ratio()?'Tiles compare net trade with local generation. Values can exceed 100%.':'Tiles show rounded GWh.')+' Stronger colour indicates a larger value in this replay.'+(generation?'':' Dashes mark gaps. Territorial exchanges are unavailable.'));
     text('sourceNote','Table 25-10-0016-01 · '+choiceTitle()+', '+stamp+'. '+(generation?'Total generation.':mode==='us'?'Deliveries to the United States less US receipts. Total receipts were '+qty(d.total)+' and receipts from other provinces were '+qty(d.from)+'.':'Deliveries to other provinces less receipts from other provinces.')+' Checked '+data.raw.checked_at.slice(0,10)+'.');
     $('chart').href=generation?'../?series='+focus+'&source=supply&metric=0&date='+stamp+'#calculator':'../data/atlantic/balance.json';
     text('chart',generation?'Chart this region':'View monthly inputs (JSON)');
@@ -246,6 +260,8 @@ function show(i){
   remember[nb?'nb':'monthly']={focus,stamp};
   const url=new URL(location.href);
   url.search=new URLSearchParams({view:mode,focus,at:stamp});
+  if(seasonal())url.searchParams.set('axis','season');
+  if(ratio())url.searchParams.set('scale','ratio');
   history.replaceState(null,'',url);
   $('share').href=url.href;
 }
@@ -274,7 +290,12 @@ createBoards();
 const initial=Object.hasOwn(modes,options.get('view'))?options.get('view'):'nb';
 remember[initial==='nb'?'nb':'monthly']={stamp:options.get('at')||'',focus:options.get('focus')||''};
 $('focus').onchange=e=>choose(e.target.value);
-$('day').onchange=$('window').onchange=()=>selectWindow();
+$('axis').onchange=$('scale').onchange=()=>{pause();sourceRefresh()};
+$('day').onchange=()=>selectWindow();
+$('window').onchange=()=>{
+  const stamp=frames[cursor].stamp;
+  selectWindow(seasonal()?stamp.slice(0,5)+$('window').value:$('window').value+stamp.slice(4));
+};
 $('play').onclick=start;
 $('prev').onclick=()=>jump(previous());
 $('next').onclick=()=>jump(next());

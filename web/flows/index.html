@@ -20,7 +20,7 @@
 </nav>
 <main id="main">
 <h1>Power flows</h1>
-<p class="intro">Watch electricity change direction at New Brunswick’s borders. Switch to monthly figures to compare generation and trade across Canada.</p>
+<p class="intro">Watch electricity change direction at New Brunswick’s borders. Compare generation and trade across Canada or replay <a href="?view=us&amp;focus=bc&amp;at=2024-01&amp;axis=season&amp;scale=ratio">BC’s January exchanges with the US since 2008</a>.</p>
 <p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
 <p id="status" role="status">Loading saved electricity readings…</p>
 <noscript>Enable JavaScript to play the saved readings. The original data sources are below.</noscript>
@@ -28,7 +28,9 @@
 <div id="explore" hidden>
 <div class="controls">
 <label><span id="scope"></span><select id="focus"></select></label>
+<label id="axis-options" hidden>Replay<select id="axis"><option value="year">Months in a year</option><option value="season">Same month each year</option></select></label>
 <label><span id="period"></span><input type="date" id="day" hidden><select id="window"></select></label>
+<label id="scale-options" hidden>Net exchange<select id="scale"><option value="energy">Energy (MWh)</option><option value="ratio">% of generation</option></select></label>
 <label>Playback speed<select id="speed"><option value="1800">Slow</option><option value="950" selected>Normal</option><option value="450">Fast</option></select></label>
 </div>
 <div class="steps">
@@ -74,6 +76,7 @@
 <p><a href="https://tso.nbpower.com/Public/en/system_information_archive.aspx">NB Power system archive</a> · Hourly average power in megawatts (MW). Positive readings leave New Brunswick, negative readings enter it. The US connections are ISO New England and Northern Maine (NMISA). A local clock hour may repeat in autumn. UTC offsets distinguish the two readings.</p>
 <p>Adapted from <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001601">Statistics Canada table 25-10-0016-01</a>. This does not constitute an endorsement by Statistics Canada of this product. Monthly energy is reported in MWh. One GWh equals 1,000 MWh. Reported exchanges describe transactions and may involve intermediaries. They cannot identify the route a particular unit of electricity took.</p>
 <p>Net outward energy equals deliveries minus receipts. We derive US receipts by subtracting receipts from other provinces from total receipts. Missing values and anomalous negative delivery inputs leave gaps in the affected balances. The areas in the diagram are schematic. Arrow widths reflect magnitude and animation speed is illustrative.</p>
+<p>Choose Same month each year to hold the season fixed. On either trade view, select % of generation to put regions of different sizes on a common scale. Divide net outward energy by the region’s electricity generation for the same month and multiply by 100. An inward value of 20% means net receipts equalled one fifth of local output. The percentage can exceed 100% and is unrelated to the share of homes served. A missing balance or missing or nonpositive output leaves a gap.</p>
 <p>Selection and playback use saved data in this browser. Sharing the URL includes the selected area and time. <a href="../data/views/nb-hourly.json">NB hourly data</a> · <a href="../data/atlantic/balance.json">Monthly inputs and flags</a></p>
 </main>
 </body></html>

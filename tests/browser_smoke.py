@@ -56,6 +56,18 @@ def main():
                     page.click("[data-key=us]")
                     page.click("#tile-nb")
                     expect(page.locator("#who")).to_contain_text("New Brunswick")
+                    page.select_option("#axis","season")
+                    page.select_option("#window","01")
+                    page.select_option("#scale","ratio")
+                    page.click("#tile-bc")
+                    expect(page.locator("#boardTitle")).to_contain_text("% of output")
+                    assert "axis=season" in page.url and "scale=ratio" in page.url
+                    assert page.locator("#bars button").count() >= 18
+                    page.reload()
+                    expect(page.locator("#window")).to_have_value("01")
+                    expect(page.locator("#axis")).to_have_value("season")
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                    page.select_option("#axis","year")
                     page.click("[data-key=provinces]")
                     page.select_option("#window","2025")
                     expect(page.locator("#bars button")).to_have_count(12)
