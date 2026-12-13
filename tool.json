@@ -1,7 +1,7 @@
 {
   "id": "gridpulse",
   "title": "Grid Pulse",
-  "description": "Compare Canadian electricity supply with wind, solar and hydro in Spain and Brazil. Explore regional demand, Ontario factory bills or British charging times.",
+  "description": "Compare Canada’s wind, solar and hydro generation with Denmark, Germany, Spain or Brazil. Explore regional demand, Ontario factory bills or British charging times.",
   "category": "explorers",
   "tags": [
     "electricity",
@@ -45,7 +45,11 @@
     "Red Eléctrica",
     "ONS",
     "solar generation",
-    "hydropower"
+    "hydropower",
+    "Denmark",
+    "Germany",
+    "Energinet",
+    "SMARD"
   ],
   "icon": "history",
   "url": "/gridpulse/",
@@ -54,8 +58,8 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. Red Eléctrica de España and Brazil’s ONS provide generation comparisons. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures. Market charts show Alberta prices, B.C. demand, European country load from Energy-Charts, ENTSO-E day-ahead forecasts by bidding zone and gas notice dates. The Carbon Intensity API supplies half-hourly forecasts for Great Britain and regional fuel shares.",
-    "cadence": "Nova Scotia and Newfoundland snapshots checked hourly, PEI gauges daily. Ontario, Quebec, New Brunswick, Nova Scotia hourly files and federal series checked monthly alongside Spanish and Brazilian generation. Alberta covers 2025. BC and Ontario billing examples are dated captures. GB carbon forecasts load on request beside a dated example.",
+    "detail": "Statistics Canada publishes monthly electricity supply and wind energy. Denmark’s Energinet, Germany’s Bundesnetzagentur | SMARD.de, Red Eléctrica de España and Brazil’s ONS provide generation comparisons. BC Hydro, AESO, Hydro-Québec, IESO, NB Power and Nova Scotia Power supply hourly records with different boundaries. PEI gauges and Newfoundland island demand are snapshots. Ontario bill examples use dated OEB and IESO figures. Market charts show Alberta prices, B.C. demand, European country load from Energy-Charts, ENTSO-E day-ahead forecasts by bidding zone and gas notice dates. The Carbon Intensity API supplies half-hourly forecasts for Great Britain and regional fuel shares.",
+    "cadence": "Nova Scotia and Newfoundland snapshots checked hourly, PEI gauges daily. Ontario, Quebec, New Brunswick, Nova Scotia hourly files and federal series checked monthly alongside Danish, German, Spanish and Brazilian generation. Alberta covers 2025. BC and Ontario billing examples are dated captures. GB carbon forecasts load on request beside a dated example.",
     "probes": [
       {
         "label": "Nova Scotia load and wind reports",
@@ -170,7 +174,7 @@
         }
       },
       {
-        "label": "Generation mix in Canada, Spain and Brazil",
+        "label": "Generation mix in Canada, Denmark, Germany, Spain and Brazil",
         "url": "https://coolcode.ca/gridpulse/generation-mix/status.json",
         "path": [
           "checked_at"

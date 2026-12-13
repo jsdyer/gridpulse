@@ -45,3 +45,11 @@ export function gap(values, unit) {
   const top = Math.max(...series), bottom = Math.min(...series);
   return {top: series.indexOf(top), bottom: series.indexOf(bottom), delta: top - bottom};
 }
+
+export function comparable(code, stamp, domestic) {
+  if (code === 'dk') return stamp.length === 4
+    ? !['2026', '2027'].includes(stamp)
+    : stamp < '2026-09' || stamp >= '2027-09';
+  return !domestic
+    || !stamp.startsWith('2016');
+}

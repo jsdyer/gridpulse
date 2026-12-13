@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gap, lastYear, periods, pick, reading, years} from '../web/generation-mix/mix.mjs';
+import {comparable, gap, lastYear, periods, pick, reading, years} from '../web/generation-mix/mix.mjs';
 
 const months = Object.fromEntries(Array.from({length:12}, (_, i) =>
   ['2025-' + String(i + 1).padStart(2, '0'), {wind:1000, solar:0, total:i === 0 ? 13000 : 1000}]));
@@ -35,4 +35,14 @@ test('The comparison is based on the chosen measure', () => {
   const a = [{share:10, gwh:1}, {share:20, gwh:3}, {share:1, gwh:70}];
   assert.deepEqual(gap(a, 'share'), {top:1, bottom:2, delta:19});
   assert.deepEqual(gap(a, 'gwh'), {top:2, bottom:0, delta:69});
+});
+
+test('Do not compare across survey and settlement breaks', () => {
+  assert.equal(comparable('ca', '2016-01', true), false);
+  assert.equal(comparable('dk', '2016', false), true);
+  assert.equal(comparable('dk', '2026-08', false), true);
+  assert.equal(comparable('dk', '2026-09', false), false);
+  assert.equal(comparable('dk', '2027-08', false), false);
+  assert.equal(comparable('dk', '2027-09', false), true);
+  assert.equal(comparable('dk', '2027', false), false);
 });

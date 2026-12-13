@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import json
 from pathlib import Path
 import sys
@@ -37,13 +38,42 @@ class GenerationMixTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gen.brazilian("\n".join(bad), 2024, "2024-03")
 
+    def test_danish_clock_change_and_two_price_areas(self):
+        zone = ZoneInfo("Europe/Copenhagen")
+        headers = [*gen.BASE_DK, "CommercialPowerMWh", "UnknownProdMWh"]
+        rows = ["HourUTC;HourDK;PriceArea;LocalPowerSelfConMWh;ExchangeNO_MWh;" + ";".join(headers)]
+        # October 2025 includes a repeated 02:00. Keep both real hours.
+        for j in range(745):
+            utc = datetime(2025, 9, 30, 22, tzinfo=gen.timezone.utc) + timedelta(hours=j)
+            for area in ["DK1", "DK2"]:
+                local = utc.astimezone(zone).replace(tzinfo=None)
+                rows.append(f"{utc.replace(tzinfo=None)};{local};{area};99;500;" + ";".join(["1,5"] * len(headers)))
+        oct25 = gen.danish("\n".join(rows), 2025, "2025-11")["2025-10"]
+        self.assertEqual(oct25["total"], 745 * 2 * 1.5 * len(headers))
+        self.assertEqual(oct25["wind"], 745 * 2 * 1.5 * 4)
+        self.assertEqual(oct25["solar"], 745 * 2 * 1.5 * 4)
+        for bad in (rows[:-1], rows + rows[-1:]):
+            with self.assertRaises(ValueError):
+                gen.danish("\n".join(bad), 2025, "2025-11")
+
+    def test_germany_preserves_local_month_and_sums_components(self):
+        def data(url):
+            return json.dumps({"series": [[1735686000000, 1], [1738364400000, None]]})
+        months, urls = gen.german(data, 2025, "2025-03")
+        self.assertNotIn("nuclear", urls)
+        self.assertEqual(months, {"2025-01": {"total": 11, "solar": 1, "hydro": 1, "wind": 2}})
+        with self.assertRaises(ValueError):
+            gen.german(lambda _: '{"series":[[1735686000000,null]]}', 2025, "2025-03")
+
     def test_saved_data_preserves_all_canadian_regions_and_consistent_status(self):
         doc = json.loads(gen.OUT.read_text())
         status = json.loads((gen.OUT.parent / 'status.json').read_text())
         places = doc["places"]
-        self.assertEqual(set(places), {"ca", "es", "br", *gen.REGIONS})
-        shared = set.intersection(*(set(places[k]["months"]) for k in ("ca", "es", "br")))
+        self.assertEqual(set(places), {*gen.NATIONAL, *gen.REGIONS})
+        shared = set.intersection(*(set(places[k]["months"]) for k in gen.NATIONAL))
         self.assertGreater(len(shared), 100)
+        self.assertIsNone(places["dk"]["months"]["2013-12"]["solar"])
+        self.assertIn("nuclear", places["de"]["editions"]["2023"]["inputs"])
         self.assertEqual(max(shared), status["latest_shared_month"])
         self.assertEqual(len(shared), status["measurements"])
         self.assertEqual(doc["checked_at"], status["checked_at"])
