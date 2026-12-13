@@ -132,6 +132,14 @@ function buildTimeline(){
   const title=choiceTitle()+' · '+(isGen?'generated':'net outward')+' '+(ratio()?'as % of output':unit());
   text('key',isGen?'Bar height shows electricity generated for each month shown.':'Above the line means more power went out. Below the line means more came in. A reversal marks a switch between adjacent '+(seasonal()?'years.':nb?'hours.':'months.'));
   text('seriesName',title);text('sample',info.samples+' of '+frames.length+' readings');
+  if(seasonal() && !isGen && info.samples) {
+    const month = $('window').selectedOptions[0].textContent;
+    const incoming=series.filter(v=>finite(v) && v<0).length;
+    const outgoing=series.filter(v=>finite(v) && v>0).length;
+    const balanced=info.samples-incoming-outgoing;
+    text('key','Across '+info.samples+' years with '+month+' data, '+choiceTitle()+' was a net recipient in '+incoming+' and a net supplier in '+outgoing+
+      (balanced?'. Trade balanced in '+balanced:'')+'. Bars above the line show net deliveries. Bars below show net receipts. Dashed marks indicate gaps.');
+  }
   const bars=$('bars');bars.replaceChildren();
   bars.classList.toggle('positive',isGen);
   const body=$('body');body.replaceChildren();
@@ -250,7 +258,8 @@ function show(i){
     facts(generation?[['Same month last year',qty(prior)],['Net to provinces',magnitude(d.provinces,'MWh')],['Net to US',magnitude(d.us,'MWh')]]:
       [['Delivered',qty(mode==='us'?d.usOut:d.to)],['Received',qty(mode==='us'?d.usIn:d.from)],['Generated',qty(d.generation)]]);
     if(ratio()){
-      text('context',finite(v)?magnitude(d[mode],'MWh')+' in net trade with '+area+' relative to '+qty(d.generation)+' generated locally.':'A net balance and positive generation are both required for this ratio.');
+      const net=v<0?'Net receipts from ':v>0?'Net deliveries to ':'Net trade with ';
+      text('context',finite(v)?net+area+' totalled '+qty(Math.abs(d[mode]))+'. Local generation was '+qty(d.generation)+'.':'A net balance and positive generation are both required for this ratio.');
     }
     text('explain',(ratio()?'Tiles compare net trade with local generation. Values can exceed 100%.':'Tiles show rounded GWh.')+' Stronger colour indicates a larger value in this replay.'+(generation?'':' Dashes mark gaps. Territorial exchanges are unavailable.'));
     text('sourceNote','Table 25-10-0016-01 · '+choiceTitle()+', '+stamp+'. '+(generation?'Total generation.':mode==='us'?'Deliveries to the United States less US receipts. Total receipts were '+qty(d.total)+' and receipts from other provinces were '+qty(d.from)+'.':'Deliveries to other provinces less receipts from other provinces.')+' Checked '+data.raw.checked_at.slice(0,10)+'.');

@@ -61,6 +61,7 @@ def main():
                     page.select_option("#scale","ratio")
                     page.click("#tile-bc")
                     expect(page.locator("#boardTitle")).to_contain_text("% of output")
+                    expect(page.locator("#key")).to_contain_text("years with January data")
                     assert "axis=season" in page.url and "scale=ratio" in page.url
                     assert page.locator("#bars button").count() >= 18
                     page.reload()
