@@ -10,9 +10,9 @@ import tempfile
 from urllib.request import Request,urlopen
 ROOT=Path(__file__).resolve().parents[1]
 
-def refresh(collect):
-    cfg=json.loads((ROOT/'feature.json').read_text())
-    folder=ROOT/'web'/cfg['route']
+def refresh(collect, root=ROOT):
+    cfg=json.loads((root/'feature.json').read_text())
+    folder=root/'web'/cfg['route']
     source_dir=os.environ.get('COOLCODE_SOURCE_CACHE')
     with tempfile.TemporaryDirectory() as work:
         def get(name,url):
@@ -29,14 +29,14 @@ def refresh(collect):
         records_file = folder / 'records.json'
         status_file = folder / 'status.json'
         if records_file.is_file() and status_file.is_file() and records_file.read_text() == serialized:
-            build_feature(ROOT)
+            build_feature(root)
             return
         tmp = folder / 'records.tmp'
         tmp.write_text(serialized)
         tmp.replace(records_file)
         checked_at = datetime.now(timezone.utc).isoformat(timespec='seconds')
         status_file.write_text(json.dumps({'checked_at': checked_at, 'records': len(rows), 'period': period}, ensure_ascii=False) + '\n')
-        build_feature(ROOT)
+        build_feature(root)
 
 def build_feature(root):
     cfg=json.loads((root/'feature.json').read_text());folder=root/'web'/cfg['route']; data=json.loads((folder/'records.json').read_text())
