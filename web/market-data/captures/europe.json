@@ -558,16 +558,16 @@
     "SE4": {
       "name": "Sweden (SE4)",
       "first": "2025-12-12",
-      "last": "2026-12-14",
-      "count": 368,
-      "checked": "2026-12-15"
+      "last": "2026-12-15",
+      "count": 369,
+      "checked": "2026-12-16"
     },
     "CH": {
       "name": "Switzerland",
       "first": "2025-12-12",
-      "last": "2026-12-14",
-      "count": 368,
-      "checked": "2026-12-15"
+      "last": "2026-12-15",
+      "count": 369,
+      "checked": "2026-12-16"
     }
   }
 }
