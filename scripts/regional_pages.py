@@ -25,6 +25,8 @@ def operator(folder,key):
     check(key,data['rows'])
     publisher,source,label,columns,note=META[key]
     data.update(publisher=publisher,source=source,label=label,columns=columns,note=note)
+    if key=='ab':
+        data['csv_credit']=f'{publisher} · {source} · Grid Pulse totals for 42 planning areas, 2025 MST'
     if key=='qc':data['licence']=LICENCE
     return data
 
@@ -106,6 +108,7 @@ def add_regions(stage,tool,records):
             body+='<h2>'+escape(power['label'])+'</h2><p>'+escape(power['note'])+'</p>'
             if key=='qc':body+='<p>'+link(LICENCE,'Hydro-Québec reuse terms · CC BY-NC 4.0')+'</p>'
             body+='<p>'+link(url+'&source='+primary,'Explore readings and download CSV')+' · '+link(power['source'],power['publisher'])+'</p>'
+            if key=='ab':body+='<p>'+link(grid+'market-data/','Compare Alberta wholesale electricity prices')+'</p>'
             if len(rows)>1:
                 body+='<p>'+link(url+'&source='+primary+'&date='+peak[0][:10],
                     f"Highest saved {power['columns'][0].lower()} · {peak[1][0]:,} at {peak[0]}")+'</p>'

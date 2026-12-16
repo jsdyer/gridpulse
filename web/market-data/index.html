@@ -3,5 +3,8 @@
 <link rel="stylesheet" href="../style.css"><script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
 </head><body><header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="https://github.com/jsdyer/gridpulse">Grid Pulse source &amp; instructions ↗</a></header>
 <nav class="tool-views" aria-label="Tool views"><a href="../">Canadian grid</a><a href="../flows/">Power flows</a><a href="../generation-mix/">Generation mix</a><a href="./" aria-current="page">Market data</a><a href="../carbon/">GB carbon</a></nav><main class="source-view" id="main"><h1>Alberta prices</h1><p>When was wholesale electricity cheapest and most expensive in Alberta? Compare the daily range, then inspect the latest day hour by hour.</p><nav class="tool-views markets" aria-label="Choose a market"><a href="./" aria-current="page">Alberta prices</a><a href="./bc/">B.C. demand</a><a href="./europe/">European load</a><a href="./gas-notices/">European gas notices</a></nav>
+<p class="datum">Hourly pool prices from the <a href="https://www.aeso.ca/market/market-and-system-reporting/">Alberta Electric System Operator (AESO)</a>. Grid Pulse calculates the daily figures from complete days in Alberta local time.</p>
 <!-- capture:aeso -->
-<p><a href="https://www.aeso.ca/market/market-and-system-reporting/">AESO market reports</a></p><script type="module" src="explore.mjs"></script></main></body></html>
+<p><a href="./captures/aeso-history.json" download>Download all saved days (JSON)</a> · <a href="./captures/aeso.json" download>Download the latest week and hourly prices (JSON)</a></p>
+<p><a href="https://coolcode.ca/datadrawer/new-charts/#alberta-market">Compare the latest week’s price ranges in Data Drawer</a> · <a href="../?series=ab&amp;source=hourly">Explore 2025 hourly demand in Alberta</a></p>
+<script type="module" src="explore.mjs"></script></main></body></html>

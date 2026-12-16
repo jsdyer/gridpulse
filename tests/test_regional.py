@@ -38,6 +38,8 @@ class RegionalTests(unittest.TestCase):
 
     def test_alberta_annual_totals_and_scope(self):
         data=operator(ROOT/'web/data/regional','ab')
+        self.assertIn("Alberta Electric System Operator (AESO)", data["csv_credit"])
+        self.assertIn(data["source"], data["csv_credit"])
         self.assertEqual(len(data['rows']),8760)
         self.assertEqual(data['rows'][0],['2025-01-01T00:00',[10236.3,7122.3]])
 

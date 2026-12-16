@@ -162,5 +162,10 @@
         ]
       ]
     }
-  ]
+  ],
+  "attribution": {
+    "citation": "Alberta Electric System Operator (AESO) · Pool Price Report",
+    "source_url": "https://www.aeso.ca/market/market-and-system-reporting/",
+    "changes": "Grid Pulse groups hourly pool_price values by Alberta settlement date using begin_datetime_utc. Each complete day shows the arithmetic mean, minimum and maximum in CAD/MWh."
+  }
 }

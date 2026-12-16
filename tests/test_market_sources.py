@@ -16,6 +16,53 @@ class MarketSources(unittest.TestCase):
     end = start + timedelta(days=1)
     date = "2026-12-08"
 
+    def test_aeso_archive_keeps_older_days_and_replaces_only_rechecked_dates(self):
+        market = source_views.ROOT / "web/market-data"
+        capture = json.loads((market / "captures/aeso.json").read_text())
+        archive = json.loads((market / "captures/aeso-history.json").read_text())
+        self.assertEqual(capture["attribution"], source_views.AESO_CREDIT)
+        self.assertEqual(archive, source_views.price_history(archive, capture))
+        self.assertEqual(len(capture["tables"]), 2)
+        self.assertEqual(len(capture["tables"][0]["rows"]), 7)
+        self.assertIn("Alberta Electric System Operator (AESO)", (market / "index.html").read_text())
+        self.assertIn("2026-12-04", [r[0] for r in archive["rows"]])
+        self.assertEqual([r[:4] for r in archive["rows"][-7:]], capture["tables"][0]["rows"])
+        before = archive["rows"]
+        capture["checked"] = (datetime.fromisoformat(capture["checked"]) + timedelta(days=1)).isoformat()
+        week = capture["tables"][0]["rows"]
+        week.pop(0)
+        week[-1][1:] = [2, 1, 4]
+        week.append([(datetime.fromisoformat(week[-1][0])+timedelta(days=1)).date().isoformat(), 4, 2, 9])
+        after = source_views.price_history(archive, capture)["rows"]
+        self.assertEqual(after[:-7], before[:-6])
+        self.assertEqual(after[-2][1:], [2, 1, 4, capture["checked"]])
+        self.assertEqual(after[-1][1:], [4, 2, 9, capture["checked"]])
+        for bad in ([5, 3, 4], [None, 0, 4], [False, 0, 4]):
+            week[-1][1:] = bad
+            with self.assertRaises(source_views.SourceError):
+                source_views.price_history(archive, capture)
+        week.pop()
+        with self.assertRaises(source_views.SourceError):
+            source_views.price_history(archive, capture)
+
+    def test_aeso_single_request_preserves_dst_and_rejects_incomplete_hours(self):
+        # Alberta's November 2025 clock change gives the last settlement day 25 hours.
+        start = datetime(2025, 10, 27, 6, tzinfo=timezone.utc)
+        now = datetime(2025, 11, 5, 16, tzinfo=timezone.utc)
+        readings = [{"begin_datetime_utc": (start + timedelta(hours=i)).isoformat(), "pool_price": i}
+                    for i in range(169)]
+        with patch.object(source_views, "request", return_value={"return":{"Pool Price Report":readings}}) as fetch:
+            days, hourly = source_views.pool_price({}, "fixture", now)
+            self.assertEqual(fetch.call_count, 1)
+            self.assertEqual(days["rows"][-1], ["2025-11-02", 156, 144, 168])
+            self.assertEqual(len(hourly["rows"]), 25)
+            readings[-1]["begin_datetime_utc"] = "2025-11-03T06:10:00Z"
+            with self.assertRaises(source_views.SourceError):
+                source_views.pool_price({}, "fixture", now)
+            readings.pop()
+            with self.assertRaises(source_views.SourceError):
+                source_views.pool_price({}, "fixture", now)
+
     def test_coders_credit_follows_chart_and_capture(self):
         market = source_views.ROOT / "web/market-data"
         record = json.loads((market / "captures/coders.json").read_text())

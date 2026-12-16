@@ -141,6 +141,19 @@ def main():
                     transmission(page)
                     page.screenshot(path=str(screenshots / f"transmission-{width}.png"), full_page=True)
                     peaks(page)
+                    page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/market-data/?date=2026-12-04#daily-prices")
+                    daily = page.locator(".series-chart").first
+                    expect(daily.locator(".chart-reading")).to_contain_text("2026-12-04")
+                    expect(daily.get_by_label("Show")).to_have_value("all")
+                    daily.get_by_label("Show").select_option("week")
+                    expect(daily.get_by_label("Alberta date").locator("option")).to_have_count(7)
+                    assert "date=2026-12-04" not in page.url
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                    page.get_by_role("link", name="Explore 2025 hourly demand in Alberta").click()
+                    expect(page.locator("#source")).to_contain_text("Alberta Electric System Operator (AESO)")
+                    with page.expect_download() as downloaded:
+                        page.click("#export")
+                    assert "Alberta Electric System Operator (AESO)" in downloaded.value.path().read_text()
                 page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/market-data/netherlands/?area=BE")
                 expect(page.locator("#area")).to_have_value("BE")
                 assert "/market-data/europe/" in page.url

@@ -368,7 +368,8 @@ function saveFilters() {
 }
 for (const control of [date, metric]) control.addEventListener("change", saveFilters);
 $("export").addEventListener("click", () => {
-  const url = URL.createObjectURL(new Blob([csv(selected, current.columns, current.flags, current.licence ? "© Hydro-Québec · "+current.licence+" · "+current.source+" · Local timestamps, ambiguous duplicates omitted" : "")], { type: "text/csv" }));
+  const credit = current.csv_credit || (current.licence ? "© Hydro-Québec · "+current.licence+" · "+current.source+" · Local timestamps, ambiguous duplicates omitted" : "");
+  const url = URL.createObjectURL(new Blob([csv(selected, current.columns, current.flags, credit)], { type: "text/csv" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = `${dataset.value}-${feed.value}-observations.csv`;

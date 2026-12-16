@@ -57,6 +57,40 @@ def number(value):
         raise SourceError("unexpected numeric field") from None
 
 SECTION = "market-data"
+AESO_CREDIT = {
+    "citation": "Alberta Electric System Operator (AESO) · Pool Price Report",
+    "source_url": "https://www.aeso.ca/market/market-and-system-reporting/",
+    "changes": "Grid Pulse groups hourly pool_price values by Alberta settlement date using begin_datetime_utc. Each complete day shows the arithmetic mean, minimum and maximum in CAD/MWh."
+}
+DAILY_HEADERS = ["Alberta date", "Mean (CAD/MWh)", "Lowest (CAD/MWh)", "Highest (CAD/MWh)"]
+HISTORY_HEADERS = DAILY_HEADERS + ["Last checked (UTC)"]
+
+
+def price_history(previous, record):
+    """Retain one verified summary per settlement date, with its own source check."""
+    daily = record["tables"][0]
+    if (record["source"] != "aeso" or daily["headers"] != DAILY_HEADERS or len(daily["rows"]) != 7
+            or previous and (previous["source"] != "aeso" or previous["headers"] != HISTORY_HEADERS)):
+        raise SourceError("unexpected Alberta daily series")
+    checked = datetime.fromisoformat(record["checked"])
+    if checked.utcoffset() != timedelta(0):
+        raise SourceError("expected UTC capture time")
+    days = {}
+    for group in (previous["rows"] if previous else [], [r + [record["checked"]] for r in daily["rows"]]):
+        last = None
+        for row in group:
+            name, mean, low, high, stamp = row
+            day = date.fromisoformat(name)
+            if (day.isoformat() != name or (last and day <= last)
+                    or not all(type(v) in (int, float) and math.isfinite(v) for v in (mean, low, high))
+                    or not low <= mean <= high or datetime.fromisoformat(stamp).utcoffset() != timedelta(0)
+                    or datetime.fromisoformat(stamp) > checked):
+                raise SourceError("invalid Alberta daily summary")
+            days[name] = row
+            last = day
+    if (date.fromisoformat(daily["rows"][-1][0]) - date.fromisoformat(daily["rows"][0][0])).days != 6:
+        raise SourceError("incomplete Alberta price window")
+    return dict(source="aeso", attribution=AESO_CREDIT, headers=HISTORY_HEADERS, rows=sorted(days.values()))
 
 
 def pool_price(settings, key, now):
@@ -71,8 +105,9 @@ def pool_price(settings, key, now):
         stamp = datetime.fromisoformat(item["begin_datetime_utc"].replace("Z", "+00:00"))
         if stamp.tzinfo is None:
             stamp = stamp.replace(tzinfo=timezone.utc)
-        if stamp in hours:
-            raise SourceError("duplicate settlement hour")
+        stamp = stamp.astimezone(timezone.utc)
+        if stamp in hours or stamp.minute or stamp.second or stamp.microsecond:
+            raise SourceError("invalid or duplicate settlement hour")
         hours[stamp] = number(item["pool_price"])
     daily, latest = [], []
     for i in range(7):
@@ -86,7 +121,7 @@ def pool_price(settings, key, now):
         daily.append([day.isoformat(),round(sum(prices)/len(prices),2),min(prices),max(prices)])
         latest = [[hour.strftime("%Y-%m-%d %H:%M"),value] for hour,value in values]
     return [{"title":"Seven days of Alberta wholesale prices", "note":"Each Alberta settlement day shows the simple mean, lowest and highest hourly pool price. Prices exclude retail charges.",
-             "headers":["Alberta date","Mean (CAD/MWh)","Lowest (CAD/MWh)","Highest (CAD/MWh)"],"rows":daily},
+             "headers":DAILY_HEADERS,"rows":daily},
             {"title":"Hourly price on the latest settlement day","note":f"AESO pool prices on {end} in Alberta. Times on this chart are UTC.",
              "headers":["Hour beginning (UTC)","Pool price (CAD/MWh)"],"rows":latest}]
 
@@ -212,6 +247,11 @@ def main():
             data = reader(settings, os.environ[binding], now)
             if not data or not all(part.get("headers") and part.get("rows") for part in data):
                 raise SourceError("no usable public rows")
+            record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
+            if source == "aeso":
+                record["attribution"] = AESO_CREDIT
+                archive = destination / "aeso-history.json"
+                history = price_history(json.loads(archive.read_text()) if archive.exists() else None, record)
         except SourceError as exc:
             error = str(exc)
         except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as exc:
@@ -224,7 +264,10 @@ def main():
         if error:
             print(f"::warning::{source}: {error}. Last good capture retained.")
             continue
-        record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
+        if source == "aeso":
+            temporary = archive.with_suffix(".tmp")
+            temporary.write_text(json.dumps(history, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+            temporary.replace(archive)
         if source == "coders":
             record["attribution"] = CODERS_CREDIT
             record["requested_years"] = [settings["bc_start_year"], now.year - 1]
@@ -262,7 +305,14 @@ def tables(view, source):
     record = json.loads(path.read_text())
     text = [note, f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
     for table in record["tables"]:
-        text.append(f'<h2>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
+        anchor = ""
+        if source == "aeso" and table["headers"] == DAILY_HEADERS:
+            archive = json.loads(path.with_name("aeso-history.json").read_text())
+            if price_history(archive, record) != archive or record.get("attribution") != AESO_CREDIT:
+                raise SourceError("Alberta price archive and capture disagree")
+            anchor = ' id="daily-prices"'
+            table = dict(archive, title="Daily wholesale prices", note=table["note"])
+        text.append(f'<h2{anchor}>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
         text.append(chart_panel(table, source))
         text.append('<details><summary>See the underlying figures</summary>')
         text.append('<div class="data-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>')
