@@ -530,44 +530,44 @@
     "ES": {
       "name": "Spain",
       "first": "2025-12-12",
-      "last": "2026-12-17",
-      "count": 371,
-      "checked": "2026-12-18"
+      "last": "2026-12-18",
+      "count": 372,
+      "checked": "2026-12-19"
     },
     "SE1": {
       "name": "Sweden (SE1)",
       "first": "2025-12-12",
-      "last": "2026-12-17",
-      "count": 371,
-      "checked": "2026-12-18"
+      "last": "2026-12-18",
+      "count": 372,
+      "checked": "2026-12-19"
     },
     "SE2": {
       "name": "Sweden (SE2)",
       "first": "2025-12-12",
-      "last": "2026-12-17",
-      "count": 371,
-      "checked": "2026-12-18"
+      "last": "2026-12-18",
+      "count": 372,
+      "checked": "2026-12-19"
     },
     "SE3": {
       "name": "Sweden (SE3)",
       "first": "2025-12-12",
-      "last": "2026-12-17",
-      "count": 371,
-      "checked": "2026-12-18"
+      "last": "2026-12-18",
+      "count": 372,
+      "checked": "2026-12-19"
     },
     "SE4": {
       "name": "Sweden (SE4)",
       "first": "2025-12-12",
-      "last": "2026-12-17",
-      "count": 371,
-      "checked": "2026-12-18"
+      "last": "2026-12-18",
+      "count": 372,
+      "checked": "2026-12-19"
     },
     "CH": {
       "name": "Switzerland",
       "first": "2025-12-12",
-      "last": "2026-12-17",
-      "count": 371,
-      "checked": "2026-12-18"
+      "last": "2026-12-18",
+      "count": 372,
+      "checked": "2026-12-19"
     }
   }
 }
