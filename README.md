@@ -14,6 +14,8 @@ Choose two provinces or territories and one month to compare published generatio
 The Ontario transmission calculator moves one hour of factory demand. Compare the 85% rule and connection charges at equal energy using the fixed January 2026 Ontario Energy Board order. The factory is fictional. In a separate replay, move its load away from five published peak hours and see how this changes four months of Class A Global Adjustment. Jump to the low, middle or high reading and see how many reported observations sit above or below it.
 Use Market data to compare seven Alberta wholesale price ranges and inspect individual hours. Choose a year of B.C. monthly demand peaks or compare the same month across years. Compare electricity demand between European countries or day-ahead forecasts between bidding zones. Pick two dates for one place, inspect individual UTC hours and switch between megawatts and a percentage of each daily peak. European gas notices are grouped by publication date.
 Open GB carbon to shift the same charging session between hours in two parts of Great Britain. Compare Scotland with London, try each area’s lowest start and inspect the forecast fuel mix for that half-hour. Load another UTC day or use the saved example.
+Choose Finland wind. Compare Peak wind with Highest ratio to find out how much the timing of electricity consumption changes the comparison. Use the slider to inspect each 15-minute interval in UTC.
+
 <!-- /coolcode:guide -->
 
 ## Power flows
@@ -154,9 +156,10 @@ Run `python scripts/europe.py` for a local refresh. In Actions the existing Page
 
 ## Fingrid observations and failed checks
 
-The last seven complete UTC days must have 672 matched quarter-hours. [Wind power, dataset 75](https://data.fingrid.fi/en/datasets/75) and [electricity consumption, dataset 124](https://data.fingrid.fi/en/datasets/124) are from Fingrid, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The wind-to-load percentage is a CoolCode calculation.
+Of 672 UTC quarter-hours over seven complete days, at least 665 must have matched readings. Absent values stay null. [Wind power, dataset 75](https://data.fingrid.fi/en/datasets/75) and [electricity consumption, dataset 124](https://data.fingrid.fi/en/datasets/124) are from Fingrid, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The wind-to-load percentage is a CoolCode calculation.
 
 Add `FINGRID_API_KEY` under Settings → Secrets and variables → Actions → Repository secrets.
+Open the [comparison](https://coolcode.ca/gridpulse/finland/).
 The Pages workflow runs `scripts/provider.py` daily and on main builds. After replacing a key, run
 `pages.yml` manually on main. Check the workflow summary and the public
 [`api-health.json`](https://coolcode.ca/gridpulse/api-health.json) receipt. Each row reports
@@ -164,4 +167,6 @@ a secret name, status, UTC check time and last successful capture time. A missin
 or rejected credential, quota limit, provider outage or invalid response produces
 an error annotation. The workflow can still deploy the receipt and last validated
 observations. No private value or raw error message belongs in those files.
-Local builds and tests do not need the credentials.
+Local builds and tests do not need the credentials. Run `python3 tests/provider_browser.py`
+with Playwright and Chromium after building to check both widths and a simulated rejection.
+Set `LIVE=1` to check the public comparison without simulating an outage.

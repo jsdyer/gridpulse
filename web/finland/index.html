@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finland wind output and electricity use · Grid Pulse · CoolCode</title>
+<meta name="description" content="Compare a week of Finnish wind power with electricity consumption. Jump to the highest output or find the quarter-hour with the highest ratio of wind to consumption.">
+<link rel="canonical" href="https://coolcode.ca/gridpulse/finland/">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./chart.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="gridpulse">
+<main>
+  <nav aria-label="Breadcrumb"><a href="../">← Grid Pulse</a><a href="/">CoolCode.ca</a></nav>
+  <header>
+    <p class="eyebrow">Finland · Fingrid · 15-minute intervals</p>
+    <h1>Wind power and electricity use</h1>
+    <p class="intro">Compare a week of Finnish wind power with electricity consumption. Jump to the highest output or find the quarter-hour with the highest ratio of wind to consumption.</p>
+  </header>
+  <div id="health" role="status">Loading the most recent checks…</div>
+  <noscript>Turn on JavaScript to compare values, or open the source files below.</noscript>
+  <section id="panel" aria-label="Finland wind output and electricity use" hidden>
+    <div class="line"><h2 id="when"></h2><span id="coverage"></span></div>
+    <div id="values" aria-live="polite" aria-atomic="true"></div>
+    <div class="plot">
+      <svg id="trace" role="img" aria-label="Wind generation and consumption in Finland, in megawatts"></svg>
+      <div id="axis"></div>
+      <input type="range" id="cursor" min="0" aria-label="Select a quarter-hour in UTC">
+    </div>
+    <div class="buttons">
+      <button id="back" aria-label="Previous quarter-hour">←</button>
+      <button id="forward" aria-label="Next quarter-hour">→</button>
+      <button id="peak">Peak wind</button>
+      <button id="compare">Highest ratio</button>
+      <button id="latest">Latest pair</button>
+    </div>
+    <p id="notes"></p>
+    <details>
+      <summary>Read the values as a table</summary>
+      <div class="table" role="region" tabindex="0" aria-label="Finland wind output and electricity use values">
+        <table><thead><tr id="columns"></tr></thead><tbody></tbody></table>
+      </div>
+    </details>
+  </section>
+  <footer>
+    <h2>How to read this</h2>
+    <p>The seven days end at midnight UTC on the capture date. Each point is the average power in the 15 minutes beginning at the time shown. Wind divided by consumption compares two national totals. Electricity also crosses borders, so this ratio cannot tell you where each unit of wind power went.</p>
+    <p>Fingrid publishes <a href="https://data.fingrid.fi/en/datasets/75">wind generation (75)</a> in MW and <a href="https://data.fingrid.fi/en/datasets/124">electricity consumption (124)</a> in MWh/h, equivalent to MW. CoolCode matches the intervals in UTC and calculates the percentage. At least 665 of the 672 intervals need both readings. Missing values remain gaps. Data from Fingrid under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    <p id="downloads"></p>
+    <p><a href="../api-health.json">Source checks</a> · <a href="https://github.com/jsdyer/gridpulse/blob/main/scripts/provider.py">Collector and validation</a></p>
+  </footer>
+</main>
+</body>
+</html>
