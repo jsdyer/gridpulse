@@ -94,7 +94,7 @@ def refresh(root, providers, clock, env):
 def intervals(reply, dataset, first, end):
     raw = reply['data']
     print('Requested series', dataset, 'intervals received', len(raw))
-    if len(raw) < 672 or len(raw) >= 1000:
+    if len(raw) < 665 or len(raw) >= 1000:
         raise ValueError('unexpected response size')
     data = {}
     for item in raw:
@@ -104,11 +104,14 @@ def intervals(reply, dataset, first, end):
             raise ValueError('wrong series or interval')
         if not first <= start < end:
             continue
+        if start.minute % 15 or start.second or start.microsecond:
+            raise ValueError('unaligned interval')
         if start in data:
             raise ValueError('duplicate interval')
         data[start] = number(item['value'], 1 if dataset == 124 else 0, 50000)
     print('Retained count, first and final slots', len(data), first in data, end-timedelta(minutes=15) in data)
-    if len(data) != 672 or any(first+timedelta(minutes=15*i) not in data for i in range(672)):
+    # Occasional missing intervals remain explicit gaps. Never fill them with 0 MW.
+    if len(data) < 665 or max(data) < end-timedelta(hours=1):
         raise ValueError('incomplete week')
     return data
 
@@ -124,8 +127,11 @@ def finland(secret, today):
             time.sleep(2.2)
         url = f'https://data.fingrid.fi/api/datasets/{dataset}/data?{query}'
         tables[dataset] = intervals(fetch(url, {'x-api-key':secret}), dataset, first, end)
-    return dict(rows=[[at.strftime('%Y-%m-%dT%H:%MZ'), wind, tables[124][at]]
-                      for at,wind in sorted(tables[75].items())])
+    if len(tables[75].keys() & tables[124].keys()) < 665:
+        raise ValueError('too few coincident intervals')
+    slots = [first+timedelta(minutes=i*15) for i in range(672)]
+    return dict(rows=[[at.strftime('%Y-%m-%dT%H:%MZ'), tables[75].get(at), tables[124].get(at)]
+                      for at in slots])
 
 
 PROVIDERS = {'FINGRID_API_KEY': ('fingrid.json', finland)}

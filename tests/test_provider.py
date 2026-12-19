@@ -53,6 +53,9 @@ class Health(unittest.TestCase):
         records[0] = rows(1)
         with self.assertRaises(ValueError):
             parse()
+        records[0] = rows(671)
         records.pop()
+        self.assertNotIn(NOW-timedelta(days=7), parse())
+        del records[100:111]
         with self.assertRaises(ValueError):
             parse()
