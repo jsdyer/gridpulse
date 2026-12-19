@@ -1,5 +1,8 @@
 """Refresh small, validated series and publish a credential-free health receipt."""
-from datetime import date, datetime, timezone, timedelta
+from base64 import b64encode
+from datetime import datetime, timezone, timedelta
+import re
+from zoneinfo import ZoneInfo
 import time
 from pathlib import Path
 import json
@@ -30,14 +33,14 @@ def classify(code):
     return 'upstream' if code >= 500 or code in (408, 425) else 'invalid'
 
 
-def fetch(url, headers):
-    req = Request(url, headers={'User-Agent': 'CoolCode.ca/1.0 public series', 'Accept': 'application/json', **headers})
+def fetch(url, headers, *, data=None):
+    req = Request(url, data=data, headers={'User-Agent': 'CoolCode.ca/1.0 public series', 'Accept': 'application/json', **headers})
     try:
         with build_opener(RefuseRedirect).open(req, timeout=35) as response:
             raw = response.read(3_000_001)
     except urllib.error.HTTPError as err:
         print('Provider HTTP status', int(err.code))
-        raise SourceError(classify(err.code)) from None
+        raise SourceError('rejected' if err.code == 400 and data is not None else classify(err.code)) from None
     except (OSError, TimeoutError):
         raise SourceError('upstream') from None
     if len(raw) > 3_000_000:
@@ -57,18 +60,20 @@ def number(value, low, high):
 def refresh(root, providers, clock, env):
     receipt = []
     checked = clock.isoformat(timespec='seconds').replace('+00:00', 'Z')
-    for key, (filename, collect) in providers.items():
+    for config, (filename, collect) in providers.items():
         path = root / filename
         last = json.loads(path.read_text())['captured'] if path.exists() else None
-        secret = env.get(key, '').strip()
+        keys = (config,) if isinstance(config, str) else config
+        values = tuple(env.get(key, '').strip() for key in keys)
+        secret = values[0] if len(keys) == 1 else values
         status = 'missing'
-        if secret:
+        if all(values):
             try:
                 sample = collect(secret, clock.date())
                 if not sample.get('rows'):
                     raise ValueError('no validated observations')
                 payload = json.dumps(dict(sample, captured=checked), allow_nan=False, separators=(',', ':'))
-                if secret in payload:
+                if any(value in payload for value in values):
                     raise ValueError('reflected credential')
             except SourceError as error:
                 status = error.status
@@ -83,11 +88,13 @@ def refresh(root, providers, clock, env):
                 path.write_text(payload+'\n')
                 status = 'ok'
                 last = checked
-        if status != 'ok':
-            print(f'::error::{key} check failed ({status}). Keeping any previously validated data.')
-        else:
-            print(f'Validated {key} · {len(sample["rows"])} records')
-        receipt.append(dict(key=key, status=status, checkedAt=checked, lastSuccessAt=last))
+        for key, value in zip(keys, values):
+            result = 'pending' if status == 'missing' and value else status
+            if result != 'ok':
+                print(f'::error::{key} check failed ({result}). Keeping any previously validated data.')
+            else:
+                print(f'Validated {key} · {len(sample["rows"])} records')
+            receipt.append(dict(key=key, status=result, checkedAt=checked, lastSuccessAt=last))
     (root / 'api-health.json').write_text(json.dumps(receipt, indent=2)+'\n')
     return receipt
 
@@ -134,6 +141,84 @@ def finland(secret, today):
                       for at in slots])
 
 
-PROVIDERS = {'FINGRID_API_KEY': ('fingrid.json', finland)}
+RTE_KEYS = ('RTE_CLIENT_ID', 'RTE_CLIENT_SECRET')
+PARIS = ZoneInfo('Europe/Paris')
+
+
+def rte_time(text):
+    moment = datetime.fromisoformat(text)
+    if moment.tzinfo is None:
+        raise ValueError('unqualified time')
+    return moment.astimezone(timezone.utc)
+
+
+def rte_rows(reply, start, end):
+    # Work in elapsed UTC minutes between French midnights, even when clocks move.
+    first, limit = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+    series = reply['actual_generations_per_production_type']
+    print('RTE production series received', len(series))
+    if not 2 <= len(series) <= 48:
+        raise ValueError('unexpected production type count')
+    tables = {}
+    step = None
+    for item in series:
+        code = item['production_type']
+        if isinstance(code, dict):
+            code = code['code']
+        if not re.fullmatch('[A-Z][A-Z_0-9]{1,63}', code) or code in tables:
+            raise ValueError('invalid or duplicate production type')
+        values = item['values']
+        data = tables[code] = {}
+        for obs in values:
+            at, stop = rte_time(obs['start_date']), rte_time(obs['end_date'])
+            if at < first or at >= limit:
+                raise ValueError('wrong day')
+            if step is None:
+                step = stop-at
+                print('RTE interval seconds', step.total_seconds())
+                if step not in {timedelta(minutes=i) for i in (5, 10, 15, 30, 60)}:
+                    raise ValueError('unknown step')
+            if stop-at != step or (at-first) % step or at in data:
+                raise ValueError('mixed cadence, unaligned or duplicate')
+            value = obs['value']
+            data[at] = None if value is None else number(value, -150000, 150000)
+    if step is None or not {'NUCLEAR', 'SOLAR'} <= tables.keys():
+        raise ValueError('required series absent')
+    slots = (limit-first)//step
+    codes = sorted(tables)
+    if any(sum(v is not None for v in data.values()) < 0.95*slots for data in tables.values()):
+        raise ValueError('incomplete day')
+    rows = []
+    for i in range(slots):
+        at = first+i*step
+        rows.append([at.strftime('%Y-%m-%dT%H:%MZ'), *(tables[c].get(at) for c in codes)])
+    return dict(day=start.date().isoformat(), step=step//timedelta(minutes=1), types=codes, rows=rows)
+
+
+def france(credentials, today):
+    # RTE's client credentials grant takes an empty form body and HTTP Basic.
+    auth = b64encode(':'.join(credentials).encode()).decode()
+    host = 'https://digital.iservices.rte-france.com'
+    print('RTE authentication')
+    token = fetch(host+'/token/oauth/', {
+        'Authorization': 'Basic '+auth,
+        'Content-Type': 'application/x-www-form-urlencoded',
+    }, data=b'').get('access_token')
+    if not isinstance(token, str) or not token.strip() or '\n' in token or '\r' in token:
+        raise SourceError('rejected')
+    end = datetime.combine(today, datetime.min.time(), tzinfo=PARIS)
+    start = end-timedelta(days=1)
+    query = urlencode(dict(start_date=start.isoformat(), end_date=end.isoformat()))
+    print('RTE generation request', start.date())
+    reply = fetch(host+'/open_api/actual_generation/v1/actual_generations_per_production_type?'+query,
+                  {'Authorization': 'Bearer '+token})
+    sample = rte_rows(reply, start, end)
+    content = json.dumps(sample)
+    if auth in content or token in content:
+        raise ValueError('reflected credential')
+    return sample
+
+
+PROVIDERS = {'FINGRID_API_KEY': ('fingrid.json', finland), RTE_KEYS: ('rte.json', france)}
 if __name__ == '__main__':
     refresh(ROOT / 'web', PROVIDERS, datetime.now(timezone.utc), os.environ)

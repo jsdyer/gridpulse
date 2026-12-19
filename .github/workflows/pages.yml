@@ -31,6 +31,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p test_provider.py
       - name: Check public observations and record API health
         env:
+          RTE_CLIENT_ID: ${{ secrets.RTE_CLIENT_ID }}
+          RTE_CLIENT_SECRET: ${{ secrets.RTE_CLIENT_SECRET }}
           FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
         run: python3 scripts/provider.py
       - name: Collect public source tables
@@ -46,7 +48,7 @@ jobs:
         id: save
         run: |
           git add -- web/api-health.json
-          for table in web/fingrid.json; do
+          for table in web/fingrid.json web/rte.json; do
             if [ -f "$table" ]; then git add -- "$table"; fi
           done
           if compgen -G 'web/market-data/captures/*.json' >/dev/null; then
