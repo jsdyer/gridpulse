@@ -40,6 +40,8 @@ class ResultPagesTests(unittest.TestCase):
             prefix = urlsplit(urls[0]).path
             self.assertTrue(prefix.endswith("/records/"))
             self.assertIn("https://coolcode.ca/gridpulse/carbon/",urls)
+            self.assertIn("https://coolcode.ca/gridpulse/france/",urls)
+            self.assertIn("https://coolcode.ca/gridpulse/finland/",urls)
             self.assertIn("https://coolcode.ca/gridpulse/monthly-generation/ontario/",urls)
             self.assertIn("https://coolcode.ca/gridpulse/monthly-generation/quebec-bc-hydro-2026-08/",urls)
             for url in urls:
