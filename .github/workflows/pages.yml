@@ -27,6 +27,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Test credential failure and retention
+        run: python3 -m unittest discover -s tests -p test_provider.py
+      - name: Check public observations and record API health
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+        run: python3 scripts/provider.py
       - name: Collect public source tables
         env:
           AESO_API_KEY: ${{ secrets.AESO_API_KEY }}
@@ -39,6 +45,10 @@ jobs:
       - name: Save verified tables
         id: save
         run: |
+          git add -- web/api-health.json
+          for table in web/fingrid.json; do
+            if [ -f "$table" ]; then git add -- "$table"; fi
+          done
           if compgen -G 'web/market-data/captures/*.json' >/dev/null; then
             git add -- web/market-data/captures/*.json
           fi

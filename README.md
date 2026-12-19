@@ -151,3 +151,17 @@ The [European load view](https://coolcode.ca/gridpulse/market-data/europe/) open
 Update `web/market-data/europe-areas.json` with a unique code and display name. Add the Energy-Charts `country` code for reported load or an ENTSO-E `zone` EIC for forecasts after checking availability and reuse rights. In `web/market-data/settings.json`, `europe_lookback_days` sets the initial window (up to 365 days). A gateway timeout fetching a long forecast window triggers one shorter 90-day request. Subsequent checks overlap the last week to capture revisions, retain earlier days and leave previous data intact if a response fails. Every file shows its own check date and the interface lists only series with complete dates.
 
 Run `python scripts/europe.py` for a local refresh. In Actions the existing Pages workflow checks forecasts once a day on main. Country load is collected by scheduled or manual runs in rotating batches (`europe_country_batch`, default six countries every day, spaced at least 31 seconds apart). This respects the Energy-Charts request limit and keeps publishing independent of visitor queries. The first import may take several batches. The initial country archive was seeded separately from the same API. Run the tests and `python scripts/build.py` after changes. Push configuration and verified captures to main or run the Pages workflow to refresh and publish. Other tools can use the [coverage index](https://coolcode.ca/gridpulse/market-data/captures/europe.json) and its sibling files named `europe-{load|forecast}-{area code}.json`. Preserve provider attribution, units, source type and date with any reused values.
+
+## Fingrid observations and failed checks
+
+The last seven complete UTC days must have 672 matched quarter-hours. [Wind power, dataset 75](https://data.fingrid.fi/en/datasets/75) and [electricity consumption, dataset 124](https://data.fingrid.fi/en/datasets/124) are from Fingrid, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The wind-to-load percentage is a CoolCode calculation.
+
+Add `FINGRID_API_KEY` under Settings → Secrets and variables → Actions → Repository secrets.
+The Pages workflow runs `scripts/provider.py` daily and on main builds. After replacing a key, run
+`pages.yml` manually on main. Check the workflow summary and the public
+[`api-health.json`](https://coolcode.ca/gridpulse/api-health.json) receipt. Each row reports
+a secret name, status, UTC check time and last successful capture time. A missing
+or rejected credential, quota limit, provider outage or invalid response produces
+an error annotation. The workflow can still deploy the receipt and last validated
+observations. No private value or raw error message belongs in those files.
+Local builds and tests do not need the credentials.
