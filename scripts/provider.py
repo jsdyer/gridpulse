@@ -78,6 +78,21 @@ def number(value, low, high):
     return value
 
 
+def recent_rejection(root, keys, checked):
+    # Don't retry a rejected account with each nearby code push. An explicit
+    # dispatch after rotation or a scheduled check always makes a fresh request.
+    try:
+        prior = json.loads((root/'api-health.json').read_text())
+        rows = [next(row for row in prior if row['key'] == key) for key in keys]
+        if all(row['status'] == 'rejected' and row['checkedAt'] == rows[0]['checkedAt']
+               and timedelta() <= checked-datetime.fromisoformat(row['checkedAt']) < timedelta(hours=1)
+               for row in rows):
+            return rows
+    except (StopIteration, OSError, ValueError, KeyError, TypeError):
+        pass
+    return []
+
+
 def refresh(root, providers, clock, env):
     receipt = []
     checked = clock.isoformat(timespec='seconds').replace('+00:00', 'Z')
@@ -89,8 +104,13 @@ def refresh(root, providers, clock, env):
         secret = values[0] if len(keys) == 1 else values
         status = 'missing'
         if all(values):
+            if env.get('GITHUB_EVENT_NAME') == 'push' and (prior := recent_rejection(root, keys, clock)):
+                print('::error::Retained recent rejection for', ', '.join(keys), '· run Pages after replacing credentials')
+                receipt.extend(prior)
+                continue
             try:
-                sample = collect(secret, clock.date())
+                today = clock.astimezone(PARIS).date() if keys == RTE_KEYS else clock.date()
+                sample = collect(secret, today)
                 if not sample.get('rows'):
                     raise ValueError('no validated observations')
                 payload = json.dumps(dict(sample, captured=checked), allow_nan=False, separators=(',', ':'))
@@ -224,7 +244,7 @@ def france(credentials, today):
     token = fetch(host+'/token/oauth/', {
         'Authorization': 'Basic '+auth,
         'Content-Type': 'application/x-www-form-urlencoded',
-    }, data=b'grant_type=client_credentials').get('access_token')
+    }, data=b'').get('access_token')
     if not isinstance(token, str) or not token.strip() or '\n' in token or '\r' in token:
         raise SourceError('rejected')
     end = datetime.combine(today, datetime.min.time(), tzinfo=PARIS)

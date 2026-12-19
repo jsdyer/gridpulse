@@ -35,6 +35,8 @@ jobs:
           RTE_CLIENT_SECRET: ${{ secrets.RTE_CLIENT_SECRET }}
           FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
         run: python3 scripts/provider.py
+      - name: Check public French observations separately when needed
+        run: python3 scripts/eco2mix.py
       - name: Collect public source tables
         env:
           AESO_API_KEY: ${{ secrets.AESO_API_KEY }}
@@ -48,7 +50,7 @@ jobs:
         id: save
         run: |
           git add -- web/api-health.json
-          for table in web/fingrid.json web/rte.json; do
+          for table in web/fingrid.json web/rte.json web/eco2mix.json; do
             if [ -f "$table" ]; then git add -- "$table"; fi
           done
           if compgen -G 'web/market-data/captures/*.json' >/dev/null; then

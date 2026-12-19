@@ -113,7 +113,7 @@ class France(unittest.TestCase):
             fetch.side_effect = [dict(access_token='stub-bearer'), self.example()]
             status, last = attempt(creds,0)
             self.assertEqual(status,['ok','ok'])
-            self.assertEqual(fetch.call_args_list[0].kwargs['data'],b'grant_type=client_credentials')
+            self.assertEqual(fetch.call_args_list[0].kwargs['data'],b'')
             self.assertEqual(fetch.call_args.args[1]['Authorization'],'Bearer stub-bearer')
             self.assertIn('%2B02%3A00',fetch.call_args.args[0])
             data = (root/'rte.json').read_bytes()
@@ -133,3 +133,41 @@ class France(unittest.TestCase):
                 self.assertEqual(p.oauth_status(HTTPError('',400,'',{},BytesIO(data))),expected)
             self.assertNotIn('do-not-print',str(out.call_args_list))
             self.assertNotIn('arbitrary',str(out.call_args_list))
+
+    def test_rejected_push_retains_actual_check_time_and_manual_run_recovers(self):
+        with TemporaryDirectory() as directory, patch('provider.fetch') as fetch, patch('builtins.print'):
+            root = Path(directory)
+            env = dict(zip(p.RTE_KEYS, ['example-app','example-password']))
+            src = {p.RTE_KEYS:('rte.json',p.france)}
+            fetch.side_effect = p.SourceError('rejected')
+            failed = p.refresh(root,src,NOW,env)
+            attempt = NOW+timedelta(minutes=30)
+            self.assertEqual(p.refresh(root,src,attempt,dict(env,GITHUB_EVENT_NAME='push')),failed)
+            self.assertEqual(fetch.call_count,1)
+            fetch.side_effect = [dict(access_token='stub-bearer'),self.example()]
+            manual = p.refresh(root,src,attempt,dict(env,GITHUB_EVENT_NAME='workflow_dispatch'))
+            self.assertEqual([r['status'] for r in manual],['ok','ok'])
+
+    def test_public_capture_never_changes_health_or_authenticated_data(self):
+        import eco2mix as eco
+        with TemporaryDirectory() as directory, patch('eco2mix.fetch') as fetch:
+            root = Path(directory)
+            (root/'api-health.json').write_text('[{"status":"rejected"}]')
+            (root/'rte.json').write_text('{"day":"2026-06-28"}')
+            self.example()
+            rows = [dict(perimetre='France',date_heure=x['start_date'],**dict.fromkeys(eco.FIELDS,0))
+                    for x in self.values]
+            rows[0]['pompage'] = -320
+            fetch.return_value = dict(results=rows,total_count=len(rows))
+            eco.capture(root,NOW)
+            sample = json.loads((root/'eco2mix.json').read_text())
+            self.assertEqual(sample['day'],'2026-06-30')
+            self.assertEqual(sample['rows'][0][sample['types'].index('PUMPING')+1],-320)
+            self.assertEqual((root/'api-health.json').read_text(),'[{"status":"rejected"}]')
+            self.assertEqual((root/'rte.json').read_text(),'{"day":"2026-06-28"}')
+            eco.capture(root,NOW)
+            self.assertEqual(fetch.call_count,1)
+            self.assertEqual(fetch.call_args.args[1],{})
+            rows[0]['perimetre']='other'
+            with self.assertRaises(ValueError):
+                eco.normalize(fetch.return_value,self.start,self.end)

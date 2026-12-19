@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare French electricity generation by source · Grid Pulse · CoolCode</title>
+<meta name="description" content="Compare wind, solar, nuclear and other sources of electricity in France. Move through a saved Paris day in megawatts and find when each source peaked.">
+<link rel="canonical" href="https://coolcode.ca/gridpulse/france/">
+<link rel="icon" href="../transmission/tower.svg">
+<link rel="stylesheet" href="../power-chart.css">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./chart.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="gridpulse">
+<main>
+  <nav aria-label="Breadcrumb"><a href="../">← Grid Pulse</a><a href="../finland/">Finland wind</a><a href="https://coolcode.ca/">CoolCode.ca</a></nav>
+  <header>
+    <p class="eyebrow">France · RTE · Power in megawatts</p>
+    <h1>When does each source peak?</h1>
+    <p class="intro">Compare two sources of electricity across a day in France. Jump between their peaks to see how much the other source was producing at the same time.</p>
+    <p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
+  </header>
+  <div id="health" role="status">Checking the most recent capture…</div>
+  <noscript>Turn on JavaScript to compare readings or visit RTE using the links below.</noscript>
+  <section id="panel" aria-label="French electricity generation" hidden>
+    <div class="line"><h2 id="period"></h2><span id="coverage"></span></div>
+    <p id="edition"></p>
+    <div class="controls">
+      <label class="s0">First source<select id="first"></select></label>
+      <label class="s1">Second source<select id="second"></select></label>
+    </div>
+    <div class="line"><h2 id="when"></h2><span>Paris time</span></div>
+    <div id="values" aria-live="polite" aria-atomic="true"></div>
+    <div class="plot">
+      <svg id="trace" role="img" aria-label="French electricity generation in megawatts"></svg>
+      <div id="axis"></div>
+      <input type="range" id="cursor" min="0" aria-label="Select a time in Paris">
+    </div>
+    <div class="buttons">
+      <button id="back" aria-label="Previous reading">←</button>
+      <button id="forward" aria-label="Next reading">→</button>
+      <button id="peak" class="s0"></button>
+      <button id="compare" class="s1"></button>
+      <button id="latest">Latest pair</button>
+    </div>
+    <p id="notes"></p>
+    <details>
+      <summary>Read the comparison as a table</summary>
+      <div class="table" role="region" tabindex="0" aria-label="Readings in Paris time">
+        <table><thead><tr id="columns"></tr></thead><tbody></tbody></table>
+      </div>
+    </details>
+  </section>
+  <footer>
+    <h2>About these readings</h2>
+    <p>Grid Pulse checks the preceding Paris calendar day. RTE may revise these preliminary figures. A peak is the first highest reading for that source during the saved day. Gaps stay blank. Pumping can be negative because it uses power to move water uphill.</p>
+    <p>RTE – Réseau de Transport d’Électricité publishes <a href="https://data.rte-france.com/catalog/-/api/generation/Actual-Generation/v1.1">Actual Generation</a> by production type under its <a href="https://data.rte-france.com/cgu">DATA terms</a>. The chart uses interval starts and shows average power in MW for this series.</p>
+    <p>When that series is unavailable, Grid Pulse can show a separate day from RTE’s <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/information/">éCO2mix national data on ODRÉ</a> under the <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Open Licence 2.0</a>. Those readings are snapshots every 15 minutes. Category boundaries differ, so the two datasets are never combined.</p>
+    <p>Selections stay in your browser. The data download uses UTC timestamps, with each row’s values in the order listed in the types array. No missing readings are filled.</p>
+    <p id="downloads"></p>
+    <p><a href="../api-health.json">API checks</a> · <a href="https://github.com/jsdyer/gridpulse#france">Method and code</a> · <a href="https://coolcode.ca/report/?tool=gridpulse">Report an issue</a></p>
+  </footer>
+</main>
+</body>
+</html>

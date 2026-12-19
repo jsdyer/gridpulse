@@ -1,0 +1,17 @@
+:root { --background:#ecf1f3; --paper:#fff; --ink:#132b3b; --rule:#b8c8d0; --a:#06518b; --b:#a44111 }
+header [data-coolcode-commitments] { margin:.35rem 0 }
+#health .error { padding:.45rem .7rem; background:#fff5e9 }
+#edition { margin:.3rem 0 1rem; font-size:.9rem }
+.controls { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; padding-bottom:1.2rem; border-bottom:1px solid var(--rule) }
+.controls label { min-width:0 }
+.controls select { display:block; margin-top:.35rem; width:100%; min-width:0; color:inherit; border-color:currentColor }
+svg .s1 { stroke-dasharray:6 3 }
+.controls label::before { content:''; display:inline-block; width:1.7rem; border-top:3px solid; vertical-align:middle; margin-right:.4rem }
+.controls label.s1::before { border-top-style:dashed }
+#values div { overflow-wrap:anywhere }
+#notes { min-height:1.6em }
+@media (max-width:540px) {
+  .controls { gap:.5rem; font-size:.87rem }
+  .controls select { padding:.3rem; font-size:.86rem }
+  .controls label::before { width:1.1rem }
+}

@@ -47,6 +47,7 @@ def publish_profiles(stage, tool):
             "Every region has monthly electricity supply. Selected operators also publish hourly demand or local snapshots. Open a region for its dates, units and source.", records,
             '<p>' + link(tool["url"], "Explore all regions in Grid Pulse") + '</p>',
             extra_urls=["https://coolcode.ca/gridpulse/", "https://coolcode.ca/gridpulse/carbon/", "https://coolcode.ca/gridpulse/monthly-generation/", "https://coolcode.ca/gridpulse/monthly-generation/ontario/", HYDRO_CASE_URL]
+            + ["https://coolcode.ca/gridpulse/" + name + "/" for name in ("finland", "france") if (stage / name / "index.html").exists()]
             + (["https://coolcode.ca/gridpulse/generation-mix/"] if (stage / "generation-mix/index.html").exists() else [])
             + (["https://coolcode.ca/gridpulse/ontario-transmission-rates/"]
                if (stage / "ontario-transmission-rates/index.html").exists() else [])

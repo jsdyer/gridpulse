@@ -27,8 +27,8 @@ svg path { stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round;
 svg circle { fill:currentColor; stroke:var(--paper); stroke-width:1.5 }
 svg line { stroke:var(--rule) }
 svg text { font:12px system-ui; fill:var(--ink) }
-#axis { display:flex; justify-content:space-between; font-size:.78rem; margin-left:46px }
-input { width:calc(100% - 38px); margin:0 0 .45rem 38px; height:36px; accent-color:var(--a); cursor:pointer }
+#axis { display:flex; justify-content:space-between; font-size:.78rem; margin-left:60px }
+input { width:calc(100% - 52px); margin:0 0 .45rem 52px; height:36px; accent-color:var(--a); cursor:pointer }
 button,select { color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:9px; padding:.42rem .75rem; min-height:42px; min-width:44px; font:600 .92rem system-ui; cursor:pointer }
 button:hover:enabled { background:var(--a); color:var(--paper) }
 :focus-visible { outline:3px solid var(--b); outline-offset:3px }

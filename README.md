@@ -15,6 +15,7 @@ The Ontario transmission calculator moves one hour of factory demand. Compare th
 Use Market data to compare seven Alberta wholesale price ranges and inspect individual hours. Choose a year of B.C. monthly demand peaks or compare the same month across years. Compare electricity demand between European countries or day-ahead forecasts between bidding zones. Pick two dates for one place, inspect individual UTC hours and switch between megawatts and a percentage of each daily peak. European gas notices are grouped by publication date.
 Open GB carbon to shift the same charging session between hours in two parts of Great Britain. Compare Scotland with London, try each area’s lowest start and inspect the forecast fuel mix for that half-hour. Load another UTC day or use the saved example.
 Choose Finland wind. Compare Peak wind with Highest ratio to find out how much the timing of electricity consumption changes the comparison. Use the slider to inspect each 15-minute interval in UTC.
+Choose France generation to compare the daily peaks of solar and onshore wind. Switch to nuclear or another source, then use the slider for a reading in Paris time. The chart identifies the RTE dataset and saved day.
 
 <!-- /coolcode:guide -->
 
@@ -170,3 +171,17 @@ observations. No private value or raw error message belongs in those files.
 Local builds and tests do not need the credentials. Run `python3 tests/provider_browser.py`
 with Playwright and Chromium after building to check both widths and a simulated rejection.
 Set `LIVE=1` to check the public comparison without simulating an outage.
+
+## France
+
+[France generation](https://coolcode.ca/gridpulse/france/) compares two sources on the same Paris calendar day. The two peak buttons locate the earliest maximum for each source independently. The difference is first minus second in MW when both readings exist. A negative value for pumping reflects demand. These are power readings. No energy total or claim about which source served a particular customer follows from them. Selections stay in the browser.
+
+- RTE – Réseau de Transport d’Électricité publishes [Actual Generation](https://data.rte-france.com/catalog/-/api/generation/Actual-Generation/v1.1) under the [DATA terms](https://data.rte-france.com/cgu). The authenticated capture in web/rte.json keeps the production codes and MW values from actual_generations_per_production_type. See the [technical guide](https://data.rte-france.com/catalog/-/api/doc/user-guide/Actual-Generation/1.1) for interval averages and calendar constraints.
+- RTE’s independent [éCO2mix national series](https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/information/) is available under [Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). A separate keyless step collects a day of 15-minute snapshots from ODRÉ into web/eco2mix.json only when a current day is missing. The public chart labels this alternative and keeps the API failure visible. The series differ in timing and categories. They never share a file or a health result.
+- Both use Paris midnights, UTC timestamps and the source’s MW readings. Each row starts with a timestamp and follows the file’s types array. A local day spans 23, 24 or 25 hours. An edition that cannot represent the local clock change is rejected. Each series must include at least 95% of its expected intervals. Gaps remain null. These provisional readings may change after reconciliation.
+
+### Expand or customize French generation
+
+Subscribe a single RTE application to Actual Generation and set its raw client ID and secret in the gridpulse repository’s Actions secrets RTE_CLIENT_ID and RTE_CLIENT_SECRET. The collector prepares HTTP Basic itself. The existing Pages workflow runs daily at 09:27 UTC. Both credentials share one token request and one data request on success. A code push within one hour of rejection retains the actual failed receipt to avoid repeated attempts. After rotating credentials, run the Pages workflow manually on main to check both immediately. An invalid_client response marks both as rejected. If one secret is absent, only its name is marked missing and the other remains pending. No credential or token is published.
+
+The authenticated chart discovers available production codes. To add an éCO2mix field, verify its unit in ODRÉ, add an entry to FIELDS in scripts/eco2mix.py and give the code a readable label in web/france/series.mjs. Preserve the distinction between aggregates and individual sources. Run the test and build commands above, then python3 tests/provider_browser.py. Publish the tested change to main. The next daily capture includes the new selection. Earlier captures remain usable in Git, with their own columns and dates.
