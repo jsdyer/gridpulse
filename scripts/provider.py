@@ -74,7 +74,10 @@ def refresh(root, providers, clock, env):
                 status = error.status
             except Exception as error:
                 # Never serialize exception text, the upstream body, URL or headers.
-                print('Validation failed', type(error).__name__)
+                frame = error.__traceback__
+                while frame.tb_next:
+                    frame = frame.tb_next
+                print('Validation failed', type(error).__name__, 'on line', frame.tb_lineno)
                 status = 'invalid'
             else:
                 path.write_text(payload+'\n')
@@ -90,6 +93,7 @@ def refresh(root, providers, clock, env):
 
 def intervals(reply, dataset, first, end):
     raw = reply['data']
+    print('Requested series', dataset, 'intervals received', len(raw))
     if len(raw) < 672 or len(raw) >= 1000:
         raise ValueError('unexpected response size')
     data = {}
@@ -103,6 +107,7 @@ def intervals(reply, dataset, first, end):
         if start in data:
             raise ValueError('duplicate interval')
         data[start] = number(item['value'], 1 if dataset == 124 else 0, 50000)
+    print('Retained count, first and final slots', len(data), first in data, end-timedelta(minutes=15) in data)
     if len(data) != 672 or any(first+timedelta(minutes=15*i) not in data for i in range(672)):
         raise ValueError('incomplete week')
     return data
@@ -111,7 +116,7 @@ def intervals(reply, dataset, first, end):
 def finland(secret, today):
     end = datetime(today.year, today.month, today.day, tzinfo=timezone.utc)
     first = end-timedelta(days=7)
-    query = urlencode(dict(startTime=first.strftime('%Y-%m-%dT00:00:00Z'),
+    query = urlencode(dict(startTime=(first-timedelta(minutes=15)).strftime('%Y-%m-%dT%H:%M:%SZ'),
                            endTime=end.strftime('%Y-%m-%dT00:00:00Z'), pageSize=1000, format='json'))
     tables = {}
     for dataset in (75, 124):
