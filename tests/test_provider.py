@@ -113,7 +113,7 @@ class France(unittest.TestCase):
             fetch.side_effect = [dict(access_token='stub-bearer'), self.example()]
             status, last = attempt(creds,0)
             self.assertEqual(status,['ok','ok'])
-            self.assertEqual(fetch.call_args_list[0].kwargs['data'],b'')
+            self.assertEqual(fetch.call_args_list[0].kwargs['data'],b'grant_type=client_credentials')
             self.assertEqual(fetch.call_args.args[1]['Authorization'],'Bearer stub-bearer')
             self.assertIn('%2B02%3A00',fetch.call_args.args[0])
             data = (root/'rte.json').read_bytes()
@@ -123,3 +123,13 @@ class France(unittest.TestCase):
                 self.assertEqual((root/'rte.json').read_bytes(),data)
             for value in (*creds.values(),'stub-bearer'):
                 self.assertNotIn(value,str(out.call_args_list)+(root/'api-health.json').read_text()+data.decode())
+
+    def test_oauth_bad_request_category(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        for code, expected in [('invalid_request','invalid'),('invalid_client','rejected'),('arbitrary','invalid')]:
+            data = json.dumps({'error':code,'error_description':'do-not-print'}).encode()
+            with patch('builtins.print') as out:
+                self.assertEqual(p.oauth_status(HTTPError('',400,'',{},BytesIO(data))),expected)
+            self.assertNotIn('do-not-print',str(out.call_args_list))
+            self.assertNotIn('arbitrary',str(out.call_args_list))

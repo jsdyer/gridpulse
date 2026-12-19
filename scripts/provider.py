@@ -33,6 +33,27 @@ def classify(code):
     return 'upstream' if code >= 500 or code in (408, 425) else 'invalid'
 
 
+def oauth_status(error):
+    # A bad request alone is not evidence that either credential is wrong.
+    known = ('invalid_client', 'unauthorized_client', 'invalid_grant', 'invalid_token',
+             'invalid_request', 'unsupported_grant_type', 'invalid_scope')
+    code = None
+    try:
+        body = json.loads(error.read(8192))
+        if isinstance(body, dict):
+            code = body.get('error')
+    except (ValueError, OSError):
+        pass
+    header = (error.headers or {}).get('WWW-Authenticate', '')
+    for key in known:
+        if code == key or 'error="'+key+'"' in header:
+            print('OAuth failure category', key)
+            if key in ('invalid_client', 'unauthorized_client', 'invalid_token'):
+                return 'rejected'
+            break
+    return classify(error.code)
+
+
 def fetch(url, headers, *, data=None):
     req = Request(url, data=data, headers={'User-Agent': 'CoolCode.ca/1.0 public series', 'Accept': 'application/json', **headers})
     try:
@@ -40,7 +61,7 @@ def fetch(url, headers, *, data=None):
             raw = response.read(3_000_001)
     except urllib.error.HTTPError as err:
         print('Provider HTTP status', int(err.code))
-        raise SourceError('rejected' if err.code == 400 and data is not None else classify(err.code)) from None
+        raise SourceError(oauth_status(err) if err.code in (400, 401, 403) and data is not None else classify(err.code)) from None
     except (OSError, TimeoutError):
         raise SourceError('upstream') from None
     if len(raw) > 3_000_000:
@@ -196,14 +217,14 @@ def rte_rows(reply, start, end):
 
 
 def france(credentials, today):
-    # RTE's client credentials grant takes an empty form body and HTTP Basic.
+    # Client credentials grant using HTTP Basic over TLS.
     auth = b64encode(':'.join(credentials).encode()).decode()
     host = 'https://digital.iservices.rte-france.com'
     print('RTE authentication')
     token = fetch(host+'/token/oauth/', {
         'Authorization': 'Basic '+auth,
         'Content-Type': 'application/x-www-form-urlencoded',
-    }, data=b'').get('access_token')
+    }, data=b'grant_type=client_credentials').get('access_token')
     if not isinstance(token, str) or not token.strip() or '\n' in token or '\r' in token:
         raise SourceError('rejected')
     end = datetime.combine(today, datetime.min.time(), tzinfo=PARIS)
