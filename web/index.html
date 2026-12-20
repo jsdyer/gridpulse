@@ -7,31 +7,48 @@
   <title>Canadian Electricity Demand and Supply by Province and Territory · CoolCode</title>
   <link rel="icon" href="./transmission/tower.svg">
   <link rel="stylesheet" href="./style.css?v=6">
-  <script type="module" src="./app.mjs?v=6"></script>
+  <link rel="stylesheet" href="./dispatch.css">
+  <script type="module" src="./app.mjs?v=7"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">{{TITLE}} source &amp; instructions ↗</a></header>
-<nav class="tool-views" aria-label="Tool views"><a href="./" aria-current="page">Canadian grid</a><a href="./flows/">Power flows</a><a href="./generation-mix/">Generation mix</a><a href="./market-data/">Market data</a><a href="./carbon/">GB carbon</a><a href="./finland/">Finland wind</a><a href="./france/">France generation</a></nav>
+  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions</a></header>
   <main id="main">
-    <div style="display:flex;align-items:center;gap:.7rem;font-weight:bold"><img src="./transmission/tower.svg" alt="" width="52" height="52">Grid Pulse</div>
-    <h1>Electricity across Canada</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <!-- national-summary -->
-    <section>
-      <h2>Explore the grid</h2>
-      <p>Every region has monthly supply in MWh. Hourly demand in MW is available for BC, Alberta, Ontario, Quebec, New Brunswick and Nova Scotia. PEI and Newfoundland have snapshots. Dates and coverage vary by operator.</p>
+    <div class="transmission">
+      <div class="station">
+        <div class="mark"><svg aria-hidden="true" viewBox="0 0 62 20" stroke="currentColor" stroke-width="3" fill="none"><path d="M0 10h14l4 -5 5 10 6 -14 7 18 5 -13 4 4h17"/></svg>Electricity across Canada</div>
+        <h1>{{TITLE}}</h1>
+      </div>
+      <div id="meter" hidden>
+        <div id="meter-place"></div>
+        <strong id="meter-number"><span id="meter-value"></span> <span id="meter-unit"></span></strong>
+        <div id="meter-time"></div>
+      </div>
+    </div>
+<nav class="tool-views" aria-label="Tool views"><a href="./" aria-current="page">Canadian grid</a><a href="./flows/">Power flows</a><a href="./generation-mix/">Generation mix</a><a href="./market-data/">Market data</a><a href="./carbon/">GB carbon</a><a href="./finland/">Finland wind</a><a href="./france/">France generation</a></nav>
+    <section class="desk">
+      <div class="bar"><h2>Explore the grid</h2><a href="#data">Readings &amp; CSV ↓</a><a href="#coverage">Coverage ↓</a></div>
       <form id="calculator" class="panels">
-        <div><label for="series">Canada, province or territory</label><select id="series"></select></div>
-        <div><label for="feed">Data source</label><select id="feed"></select></div>
-        <div><label for="metric">Measurement</label><select id="metric"></select></div>
-        <div><label for="date">Year, month or date</label><select id="date"></select></div>
+        <div><label for="series">Region</label><select id="series"></select><span aria-hidden="true" class="select-label"></span></div>
+        <div><label for="feed">Data source</label><select id="feed"></select><span aria-hidden="true" class="select-label"></span></div>
+        <div><label for="metric">Measurement</label><select id="metric"></select><span aria-hidden="true" class="select-label"></span></div>
+        <div><label for="date">Date range</label><select id="date"></select><span aria-hidden="true" class="select-label"></span></div>
       </form>
+      <div id="periods" role="group" aria-label="Choose a period" hidden>
+        <button type="button" id="all-dates">All dates</button>
+        <button type="button" id="recent-year">Latest year</button>
+        <button type="button" id="recent-month">Latest month</button>
+        <button type="button" id="recent-day">Latest day</button>
+        <div class="stepper">
+          <button type="button" id="previous-period" aria-label="Previous saved period">← Earlier</button>
+          <button type="button" id="next-period" aria-label="Next saved period">Later →</button>
+        </div>
+      </div>
       <a id="region-story" hidden></a>
       <figure>
         <figcaption id="caption"></figcaption>
+        <p id="range"></p>
         <div id="trend-controls" hidden>
           <div class="line-options">
             <label class="inline"><input type="checkbox" id="curve" checked><span aria-hidden="true"></span>Follow the readings</label>
@@ -41,15 +58,16 @@
           <p id="trend-summary" role="status"></p>
         </div>
         <canvas aria-describedby="curve-summary trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
-        <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><output id="reading" for="cursor"></output></div>
+        <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><div class="readout"><button type="button" aria-label="Previous reading" id="prev-reading">←</button><output id="reading" for="cursor"></output><button type="button" id="next-reading" aria-label="Next reading">→</button></div></div>
         <div id="landmarks" hidden><h3>Where does this reading sit?</h3>
           <p id="rank"></p><div id="quantiles"></div>
           <p>Jump to a saved reading near each quarter of the sorted values. Ties open the first matching date. Each reported reading counts once, regardless of the time between readings.</p>
-        </div><p id="range"></p>
+        </div>
         <p><a href="https://coolcode.ca/tariffbench/">Estimate a household electricity bill in Tariff Bench</a></p>
       </figure>
       <p class="regional-links"><a id="guide" href="./records/">Regional guide</a> · <a href="./records/">All regions and sources</a> · <a href="?series=nb&amp;source=hourly&amp;metric=2#calculator">New Brunswick to PEI flows</a> · <a href="?series=mb&amp;source=supply&amp;metric=2#calculator">Manitoba deliveries</a></p>
       <nav id="examples" aria-label="Explore Nova Scotia" hidden></nav>
+      <h2 id="data">Readings &amp; sources</h2>
       <p id="context">Choose a region and a measurement.</p>
       <p id="retrieved" role="status">Loading the published observations…</p>
       <p><a id="source" href="https://energy-information.canada.ca/en/resources/high-frequency-electricity-data">Open publisher’s data</a> <a id="doi" hidden>Dataset citation</a> <a id="licence" hidden>Hydro-Québec licence · CC BY-NC 4.0</a> <a id="files" hidden>Saved data and source file details (JSON)</a></p>
@@ -58,6 +76,11 @@
       <p id="row-count"></p>
       <button type="button" id="more" hidden>Show 48 earlier readings</button>
     </section>
+    <h2 id="coverage">What the grid records show</h2>
+    <p class="intro">{{DESCRIPTION}}</p>
+    {{COMMITMENTS}}
+    <!-- national-summary -->
+      <p>Every region has monthly supply in MWh. Hourly demand in MW is available for BC, Alberta, Ontario, Quebec, New Brunswick and Nova Scotia. PEI and Newfoundland have snapshots. Dates and coverage vary by operator.</p>
     <aside aria-label="Coverage">Data shown are saved observations with different sampling intervals and time bases. MW measures power. MWh measures energy over time. Operator boundaries, clock labels and treatment of losses differ. Compare like measures before drawing conclusions.</aside>
   <!-- common-use-links -->
   <section><h2><a href="./monthly-generation/">Electricity generation by Canadian province and month</a></h2><p>Look up monthly electricity production in megawatt hours by province, territory and generation type.</p></section>

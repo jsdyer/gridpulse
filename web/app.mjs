@@ -19,6 +19,51 @@ curve.checked=preset.get("curve")!=="0";
 trend.checked=preset.get("trend")==="1";
 let segments=[];
 let fit;
+let periods = new Map();
+
+// Use only dates from the current source. Gaps and partial periods stay intact.
+function buildPeriods(days) {
+  periods = new Map([4,7,10].map(length => [length, [...new Set(
+    days.map(stamp=>stamp.slice(0,length)).filter(date=>date.length===length)
+  )]]));
+}
+
+function syncPeriods() {
+  const dates = periods.get(date.value.length) || [];
+  const index = dates.indexOf(date.value);
+  for (const [id, length] of [["all-dates",0],["recent-year",4],["recent-month",7],["recent-day",10]]) {
+    const target = length ? periods.get(length).at(-1) : "";
+    const button = $(id);
+    button.hidden = target === undefined;
+    button.setAttribute("aria-pressed",String(target === date.value));
+    button.title = target ? "Show saved readings for "+target : "Show all saved readings";
+    button.onclick = () => setPeriod(target);
+  }
+  for (const [id, delta] of [["previous-period",-1],["next-period",1]]) {
+    const button = $(id), target = dates[index+delta];
+    button.disabled = !target;
+    button.title = target ? "Show "+target : "";
+    button.onclick = () => setPeriod(target);
+  }
+  $("previous-period").parentElement.hidden = !dates.length;
+  $("periods").hidden = false;
+}
+
+function setPeriod(target) {
+  if (!current || target === undefined || date.value === target) return;
+  date.value = target;
+  selectionLabel(date);
+  show();
+  saveFilters();
+}
+
+for (const [id, delta] of [["prev-reading",-1],["next-reading",1]]) {
+  $(id).onclick = () => {
+    $("cursor").value = Number($("cursor").value) + delta;
+    highlight();
+  };
+}
+
 
 function describeFit() {
   const summary=$("trend-summary");
@@ -44,9 +89,20 @@ function describeFit() {
     rounded(fit.to)+" "+units+" ("+fit.end+"). Only dots are readings. Gaps remain unknown. "+sample;
 }
 
+// A wrapping label keeps the entire native selection legible on narrow screens.
+function selectionLabel(select) {
+  select.nextElementSibling.textContent = select.selectedOptions[0]?.text || "";
+}
+for (const filter of [dataset,feed,metric,date]) {
+  for (const eventName of ["input","change"]) {
+    filter.addEventListener(eventName,()=>selectionLabel(filter));
+  }
+}
+
 function replaceOptions(select, options, value) {
   select.replaceChildren(...options.map(([key, title]) => new Option(title, key)));
   if (options.some(([key]) => key === value)) select.value = value;
+  selectionLabel(select);
 }
 
 function examples(province) {
@@ -84,6 +140,18 @@ function inspect() {
   $("reading").textContent = row ? row[0]+" · "+current.columns[column]+" · "+
     (Number.isFinite(row[1][column]) ? number.format(row[1][column]) : "Unreported") : "";
   const value=row?.[1][column];
+  $("prev-reading").disabled = Number($("cursor").value) <= 0;
+  $("next-reading").disabled = Number($("cursor").value) >= selected.length-1;
+  $("meter").hidden = !row || $("inspect").hidden;
+  if (row) {
+    const title = current.columns[column];
+    const units = title.match(/\(([^()]+)\)$/)?.[1] || "";
+    $("meter-place").textContent = dataset.selectedOptions[0].text+" · "+title.replace(/\s*\([^()]+\)$/,"");
+    $("meter-value").textContent = Number.isFinite(value) ? number.format(value) : "Unreported";
+    $("meter-unit").textContent = Number.isFinite(value) ? units : "";
+    $("meter-number").classList.toggle("long-number",$("meter-value").textContent.length > 8);
+    $("meter-time").textContent = "Selected · "+row[0];
+  }
   const numbers=selected.map(r=>r[1][column]).filter(Number.isFinite);
   const lower=numbers.filter(n=>n<value).length, equal=numbers.filter(n=>n===value).length;
   $("rank").textContent=Number.isFinite(value)
@@ -188,14 +256,16 @@ function show(keep=false) {
   if (keep !== true) limit=48;
   if (!current) return;
   const column = Number(metric.value);
+  syncPeriods();
   selected = dayRows(current, date.value);
   const stats = extent(selected, column);
   const title = current.columns[column];
   const place = dataset.selectedOptions[0].text;
   const caption = $("caption");
-  caption.textContent = stats ? `${place} · ${title} · ${number.format(stats.count)} measurements · ${number.format(stats.min)} to ${number.format(stats.max)}` : "No reported measurements in the selected window.";
+  caption.textContent = stats?.count === 1 ? `${place} · ${title} · 1 measurement · ${number.format(stats.min)}`
+    : stats ? `${place} · ${title} · ${number.format(stats.count)} measurements · ${number.format(stats.min)} to ${number.format(stats.max)}` : "No reported measurements in the selected window.";
   if (stats && title.startsWith("Flow to ")) caption.textContent += " · Positive flows leave New Brunswick.";
-  $("range").textContent = selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
+  $("range").textContent = selected.length === 1 ? selected[0][0] : selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
   $("plot").setAttribute("aria-label", caption.textContent);
   segments = readingCurve(selected,column);
   fit = bestFit(selected,column);
@@ -262,6 +332,7 @@ function changeSeries(dateValue = "", feedValue = "", metricValue = "") {
 async function changeFeed(province, presetDate = "", presetMetric = "") {
   const token = ++request;
   current = null;
+  $("periods").hidden = $("meter").hidden = $("landmarks").hidden = true;
   metric.disabled = true;
   date.disabled = true;
   $("export").disabled = true;
@@ -303,7 +374,9 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   $("retrieved").textContent = (current.annualFiles ? "Recent files checked " : "Source checked ") + current.checked_at.slice(0,16).replace("T"," ") + " UTC. Latest saved observation · "+current.rows.at(-1)[0]+".";
   if (current.annualFiles) $("retrieved").textContent += " Earlier annual files and their capture dates are in the Nova Scotia guide.";
   replaceOptions(metric, current.columns.map((title, index) => [String(index), title]), presetMetric);
-  const days = [...new Set(current.rows.map(([when]) => when.slice(0, 10)))].reverse();
+  const days = [...new Set(current.rows.map(([when]) => when.slice(0, 10)))];
+  buildPeriods(days);
+  days.reverse();
   const years=[...new Set(days.map(d=>d.slice(0,4)))];
   const months=[...new Set(days.filter(d=>d.length>7).map(d=>d.slice(0,7)))];
   replaceOptions(date, [["","All captured dates"],...years.map(year=>[year,"Year · "+year]),

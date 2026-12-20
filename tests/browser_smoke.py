@@ -27,6 +27,31 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/")
                 page.locator("#calculator").wait_for()
+                # Date shortcuts follow the loaded series at phone and desktop widths.
+                for width in (390, 1280):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    page.locator("#recent-day").click()
+                    last = page.input_value("#date")
+                    assert len(last) == 10 and "date="+last in page.url
+                    expect(page.locator("#next-period")).to_be_disabled()
+                    page.click("#previous-period")
+                    assert page.input_value("#date") < last
+                    page.click("#next-period")
+                    assert page.input_value("#date") == last
+                    expect(page.locator("#next-reading")).to_be_disabled()
+                    page.click("#prev-reading")
+                    position = page.input_value("#cursor")
+                    assert page.inner_text("#meter-time")[11:] in page.inner_text("#reading")
+                    page.click("#next-reading")
+                    assert int(page.input_value("#cursor")) == int(position)+1
+                    page.click("#recent-month")
+                    assert page.input_value("#date") == last[:7]
+                    page.reload()
+                    expect(page.locator("#date")).to_have_value(last[:7])
+                    page.click("#all-dates")
+                    assert "date=" not in page.url
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.set_viewport_size({"width": 390, "height": 844})
                 page.locator("#quantiles button").last.click()
                 assert "higher in this window" in page.inner_text("#rank")
                 page.reload()
@@ -287,6 +312,9 @@ def exercise(page):
     assert page.locator('#series option').count()==14
     page.select_option('#series','ca')
     expect(page.locator('#caption')).to_contain_text('Generated (MWh)')
+    expect(page.locator("#recent-day")).to_be_hidden()
+    page.click("#recent-month")
+    assert len(page.input_value("#date")) == 7
     page.select_option('#feed','producers')
     expect(page.locator('#table thead')).to_contain_text('Other industries')
     page.select_option('#series','nu')
