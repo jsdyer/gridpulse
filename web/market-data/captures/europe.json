@@ -257,9 +257,9 @@
     "BE": {
       "name": "Belgium",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "BA": {
       "name": "Bosnia and Herzegovina",
@@ -334,23 +334,23 @@
     "GE": {
       "name": "Georgia",
       "first": "2025-12-12",
-      "last": "2026-12-15",
-      "count": 333,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 339,
+      "checked": "2026-12-22"
     },
     "DE-LU": {
       "name": "Germany & Luxembourg",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "GR": {
       "name": "Greece",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "HU": {
       "name": "Hungary",
@@ -362,44 +362,44 @@
     "IT-Calabria": {
       "name": "Italy · Calabria",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "IT-Centre-North": {
       "name": "Italy · Centre-North",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "IT-Centre-South": {
       "name": "Italy · Centre-South",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "IT-North": {
       "name": "Italy · North",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "IT-Sardinia": {
       "name": "Italy · Sardinia",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "IT-Sicily": {
       "name": "Italy · Sicily",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "IT-South": {
       "name": "Italy · South",
@@ -411,65 +411,65 @@
     "XK": {
       "name": "Kosovo",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "LV": {
       "name": "Latvia",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "LT": {
       "name": "Lithuania",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "ME": {
       "name": "Montenegro",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "NL": {
       "name": "Netherlands",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "MK": {
       "name": "North Macedonia",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 372,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 373,
+      "checked": "2026-12-22"
     },
     "NO1": {
       "name": "Norway (NO1)",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "NO2": {
       "name": "Norway (NO2)",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "NO3": {
       "name": "Norway (NO3)",
       "first": "2025-12-12",
-      "last": "2026-12-20",
-      "count": 374,
-      "checked": "2026-12-21"
+      "last": "2026-12-21",
+      "count": 375,
+      "checked": "2026-12-22"
     },
     "NO4": {
       "name": "Norway (NO4)",
