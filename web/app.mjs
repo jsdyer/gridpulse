@@ -1,3 +1,5 @@
+import {grouping, completeDay} from "./matches.mjs";
+import {clearComparison, prepareComparison, updateComparison, readPair, pairedLines} from "./compare.mjs";
 import { landmarks, readingCurve, bestFit, chartTime, csv, dayRows, extent } from "./model.mjs?v=5";
 
 const $ = id => document.getElementById(id);
@@ -20,6 +22,43 @@ trend.checked=preset.get("trend")==="1";
 let segments=[];
 let fit;
 let periods = new Map();
+let mode, comparison, bounds;
+let initialLoad=true;
+let requested="";
+let savedReading="";
+let plotLeft=75;
+const baseline=$("baseline");
+function csvCredit(){
+  return current.csv_credit || (current.licence ? "© Hydro-Québec · "+current.licence+" · "+current.source+" · Local timestamps, ambiguous duplicates omitted" : "");
+}
+function download(content,label){
+  const url=URL.createObjectURL(new Blob([content], {type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=dataset.value+"-"+feed.value+"-"+label+".csv";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function showPair(target,against="suggest"){
+  if (!current) return;
+  requested=against;
+  date.value=target || (mode==="day" ? completeDay(current.rows,Number(metric.value))||periods.get(10).at(-1) : periods.get(4).at(-1));
+  selectionLabel(date);
+  show();
+  saveFilters();
+}
+baseline.addEventListener("change",()=>{
+  requested=baseline.value;
+  show(true);
+  saveFilters();
+});
+function jump(index) {
+  $("cursor").value=index;
+  highlight();
+  $("plot").scrollIntoView({block:"center"});
+  $("cursor").focus({preventScroll:true});
+}
+
 
 // Use only dates from the current source. Gaps and partial periods stay intact.
 function buildPeriods(days) {
@@ -50,7 +89,8 @@ function syncPeriods() {
 }
 
 function setPeriod(target) {
-  if (!current || target === undefined || date.value === target) return;
+  if (!current || target === undefined) return;
+  savedReading=current.rows.findLast(([stamp])=>stamp.startsWith(target))?.[0]||"";
   date.value = target;
   selectionLabel(date);
   show();
@@ -152,12 +192,15 @@ function inspect() {
     $("meter-number").classList.toggle("long-number",$("meter-value").textContent.length > 8);
     $("meter-time").textContent = "Selected · "+row[0];
   }
+  readPair(comparison,Number($("cursor").value),current.columns[column]);
   const numbers=selected.map(r=>r[1][column]).filter(Number.isFinite);
   const lower=numbers.filter(n=>n<value).length, equal=numbers.filter(n=>n===value).length;
   $("rank").textContent=Number.isFinite(value)
     ? lower+" lower · "+equal+" equal · "+(numbers.length-lower-equal)+" higher in this window. "+(selected.length-numbers.length)+" unreported."
     : "This observation has no reported value.";
-  $("cursor").setAttribute("aria-valuetext",$("reading").textContent);
+  $("cursor").setAttribute("aria-valuetext",[$("reading").textContent,$("other-reading").textContent].filter(Boolean).join(". "));
+  $("copy").querySelector("span").textContent="Copy view";
+  $("copy-text").hidden=true;
 }
 
 function chart(rows, column, stats) {
@@ -170,17 +213,21 @@ function chart(rows, column, stats) {
   ctx.scale(ratio,ratio);
   if (!stats) return;
   const first = chartTime(rows[0][0]), last = chartTime(rows.at(-1)[0]);
-  const left = 75, right = w-10, top = 18, bottom = h-38;
+  const left = plotLeft = w<460 ? 57 : 79, right = w-10, top = 18, bottom = h-38;
+  const colors=getComputedStyle(canvas);
+  const primary=colors.getPropertyValue("--cold").trim();
+  const secondary=colors.getPropertyValue("--contrast").trim();
   const line = trend.checked && fit;
-  const min = line ? Math.min(stats.min,line.from,line.to) : stats.min;
-  const max = line ? Math.max(stats.max,line.from,line.to) : stats.max;
+  const reference=comparison?.pairs.filter(Boolean).map(p=>p.second)||[];
+  const min=Math.min(stats.min,...reference,...(line?[line.from,line.to]:[]));
+  const max=Math.max(stats.max,...reference,...(line?[line.from,line.to]:[]));
   const span = max-min || Math.max(1,Math.abs(max)*.1);
   const low = max === min ? min-span/2 : min;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
   const tx = time => left + (last === first ? .5 : (time-first)/(last-first))*(right-left);
   const x = when => tx(chartTime(when));
   const y = value => bottom-(value-low)/span*(bottom-top);
-  ctx.font = "12px system-ui";
+  ctx.font = '12px "Plex", monospace';
   ctx.fillStyle = ink;
   ctx.textAlign = "right";
   const axis=new Intl.NumberFormat("en-CA",{maximumFractionDigits:Math.max(0,Math.min(6,Math.ceil(2-Math.log10(span))))});
@@ -193,9 +240,28 @@ function chart(rows, column, stats) {
   }
   const sameDay=rows[0][0].length>10 && rows[0][0].slice(0,10)===rows.at(-1)[0].slice(0,10);
   const tick=s=>sameDay ? s.slice(11,16) : s.slice(0,10);
+  const narrow=w<550;
+  const marks=narrow?3:6;
+  if (rows.length>marks) {
+    ctx.save();
+    ctx.textAlign="center";
+    let lastTick=left;
+    for(let i=1;i<marks;i++) {
+      const stamp=rows[Math.round(i*(rows.length-1)/marks)][0];
+      const step=x(stamp),spacing=sameDay?45:83;
+      if (step-lastTick<spacing+15 || right-step<spacing+15) continue;
+      ctx.globalAlpha=.09;
+      ctx.fillRect(step,top,1,bottom-top);
+      ctx.globalAlpha=.85;
+      ctx.fillText(tick(stamp),step,h-12);
+      lastTick=step;
+    }
+    ctx.restore();
+  }
   ctx.fillText(tick(rows.at(-1)[0]),right,h-12);
   ctx.textAlign="left";
   if (rows.length>1) ctx.fillText(tick(rows[0][0]),left,h-12);
+  if (comparison) pairedLines(ctx,comparison,x,y,secondary,curve.checked);
   if(curve.checked && segments.length) {
     ctx.save();
     ctx.strokeStyle=getComputedStyle($("trend-controls")).getPropertyValue("--curve").trim();
@@ -211,7 +277,8 @@ function chart(rows, column, stats) {
     ctx.stroke();
     ctx.restore();
   }
-  ctx.globalAlpha=rows.length>1000 ? .28 : 1;
+  ctx.fillStyle=primary;
+  ctx.globalAlpha=rows.length>1000 ? .4 : 1;
   for (const [when, readings] of rows) {
     const value=readings[column];
     if (!Number.isFinite(value)) continue;
@@ -239,13 +306,22 @@ function chart(rows, column, stats) {
   const row=rows[Number($("cursor").value)];
   if (row) {
     ctx.globalAlpha=1;
-    ctx.fillStyle="#d47b30";
+    const pair=comparison?.pairs[Number($("cursor").value)];
+    ctx.fillStyle=ink;
+    ctx.globalAlpha=.55;
     ctx.fillRect(x(row[0]),top,1.5,bottom-top);
+    ctx.globalAlpha=1;
+    if (pair) {
+      ctx.fillStyle=secondary;
+      ctx.fillRect(x(row[0])-5,y(pair.second)-5,10,10);
+    }
+    ctx.fillStyle=primary;
     if (Number.isFinite(row[1][column])) {
       ctx.beginPath();
       ctx.arc(x(row[0]),y(row[1][column]),6,0,2*Math.PI);
       ctx.fill();
-      ctx.strokeStyle=ink;
+      ctx.strokeStyle=colors.getPropertyValue("--surface").trim();
+      ctx.lineWidth=2;
       ctx.stroke();
     }
   }
@@ -258,7 +334,10 @@ function show(keep=false) {
   const column = Number(metric.value);
   syncPeriods();
   selected = dayRows(current, date.value);
-  const stats = extent(selected, column);
+  const stats = bounds = extent(selected, column);
+  comparison=updateComparison({mode,data:current,rows:selected,metric:column,period:date.value,
+    periods,requested,jump,open:showPair,down:download,credit:csvCredit()});
+  requested=baseline.value;
   const title = current.columns[column];
   const place = dataset.selectedOptions[0].text;
   const caption = $("caption");
@@ -266,7 +345,8 @@ function show(keep=false) {
     : stats ? `${place} · ${title} · ${number.format(stats.count)} measurements · ${number.format(stats.min)} to ${number.format(stats.max)}` : "No reported measurements in the selected window.";
   if (stats && title.startsWith("Flow to ")) caption.textContent += " · Positive flows leave New Brunswick.";
   $("range").textContent = selected.length === 1 ? selected[0][0] : selected.length ? `${selected[0][0]} to ${selected.at(-1)[0]}` : "";
-  $("plot").setAttribute("aria-label", caption.textContent);
+  if (selected[0]?.[0].includes(" HE ")) $("range").textContent+=" · HE means hour ending";
+  $("plot").setAttribute("aria-label", caption.textContent+(comparison?" compared with "+baseline.value:""));
   segments = readingCurve(selected,column);
   fit = bestFit(selected,column);
   describeFit();
@@ -282,7 +362,11 @@ function show(keep=false) {
     return button;
   }));
   $("cursor").max=Math.max(0,selected.length-1);
-  if (keep !== true) $("cursor").value=$("cursor").max;
+  if (keep !== true) {
+    const point=savedReading?selected.findIndex(row=>row[0]===savedReading):-1;
+    $("cursor").value=point>=0?point:comparison?.widest?.index??$("cursor").max;
+    savedReading="";
+  }
   inspect();
   chart(selected, column, stats);
 
@@ -298,7 +382,12 @@ function show(keep=false) {
   const body = table.createTBody();
   for (const [when, values] of selected.slice(-limit).reverse()) {
     const row = body.insertRow();
-    row.insertCell().textContent = when;
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=when;
+    const position=selected.length-body.rows.length;
+    button.onclick=()=>jump(position);
+    row.insertCell().append(button);
     values.forEach((value,i)=>{
       const flag=current.flags?.[when]?.[i];
       row.insertCell().textContent=(Number.isFinite(value) ? number.format(value) : "Unreported")+(flag ? " ["+flag+"]" : "");
@@ -331,6 +420,15 @@ function changeSeries(dateValue = "", feedValue = "", metricValue = "") {
 }
 async function changeFeed(province, presetDate = "", presetMetric = "") {
   const token = ++request;
+  const fresh=initialLoad && !preset.has("series") && !presetDate && !preset.has("source");
+  const autoYear=initialLoad && preset.get("compare")==="year" && !presetDate;
+  requested=initialLoad?preset.get("against")||"":"";
+  savedReading=initialLoad?preset.get("at")||"":"";
+  initialLoad=false;
+  clearComparison();
+  comparison=null;
+  $("copy").disabled=$("chart-source").hidden=true;
+  $("copy-text").hidden=true;
   current = null;
   $("periods").hidden = $("meter").hidden = $("landmarks").hidden = true;
   metric.disabled = true;
@@ -374,8 +472,19 @@ async function changeFeed(province, presetDate = "", presetMetric = "") {
   $("retrieved").textContent = (current.annualFiles ? "Recent files checked " : "Source checked ") + current.checked_at.slice(0,16).replace("T"," ") + " UTC. Latest saved observation · "+current.rows.at(-1)[0]+".";
   if (current.annualFiles) $("retrieved").textContent += " Earlier annual files and their capture dates are in the Nova Scotia guide.";
   replaceOptions(metric, current.columns.map((title, index) => [String(index), title]), presetMetric);
+  mode=grouping(current,feed.value);
   const days = [...new Set(current.rows.map(([when]) => when.slice(0, 10)))];
   buildPeriods(days);
+  prepareComparison(mode,periods);
+  $("try-label").textContent=mode==="day"?"Compare days":"Compare BC days";
+  if ((fresh && mode==="day") || (autoYear && mode==="year")) {
+    presetDate=mode==="day"?completeDay(current.rows,0)||periods.get(10).at(-1):periods.get(4).at(-1);
+    requested="suggest";
+  }
+  $("chart-source").hidden=false;
+  $("chart-source").textContent=current.publisher+" ↗";
+  $("chart-source").href=current.source;
+  $("copy").disabled=false;
   days.reverse();
   const years=[...new Set(days.map(d=>d.slice(0,4)))];
   const months=[...new Set(days.filter(d=>d.length>7).map(d=>d.slice(0,7)))];
@@ -398,7 +507,7 @@ function highlight() {
   if (!current || !selected?.length) return;
   inspect();
   const column=Number(metric.value);
-  chart(selected,column,extent(selected,column));
+  chart(selected,column,bounds);
 }
 $("cursor").addEventListener("input",highlight);
 for(const control of [curve,trend]) control.addEventListener("change",()=>{
@@ -409,7 +518,7 @@ for(const control of [curve,trend]) control.addEventListener("change",()=>{
 window.addEventListener("resize",highlight);
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",highlight);
 $("plot").addEventListener("click",event=>{
-  const fraction=(event.offsetX-75)/Math.max(1,$("plot").clientWidth-85);
+  const fraction=(event.offsetX-plotLeft)/Math.max(1,$("plot").clientWidth-10-plotLeft);
   const start=chartTime(selected[0][0]);
   const target=start+fraction*(chartTime(selected.at(-1)[0])-start);
   let best=Infinity;
@@ -433,6 +542,12 @@ function saveFilters() {
     if (current && value) url.searchParams.set(key,value);
     else url.searchParams.delete(key);
   }
+  url.searchParams.delete("compare");
+  url.searchParams.delete("at");
+  if (current && baseline.value) url.searchParams.set("against",baseline.value);
+  else url.searchParams.delete("against");
+  $("copy-text").hidden=true;
+  $("copy").querySelector("span").textContent="Copy view";
   if (trend.checked) url.searchParams.set("trend","1");
   else url.searchParams.delete("trend");
   if (curve.checked) url.searchParams.delete("curve");
@@ -441,14 +556,33 @@ function saveFilters() {
 }
 for (const control of [date, metric]) control.addEventListener("change", saveFilters);
 $("export").addEventListener("click", () => {
-  const credit = current.csv_credit || (current.licence ? "© Hydro-Québec · "+current.licence+" · "+current.source+" · Local timestamps, ambiguous duplicates omitted" : "");
-  const url = URL.createObjectURL(new Blob([csv(selected, current.columns, current.flags, credit)], { type: "text/csv" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${dataset.value}-${feed.value}-observations.csv`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(csv(selected, current.columns, current.flags, csvCredit()),"observations");
 });
+$("try-day").addEventListener("click",event=>{
+  if (!current || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (mode==="day") {
+    event.preventDefault();
+    showPair();
+    $("calculator").scrollIntoView();
+    baseline.focus({preventScroll:true});
+  }
+});
+$("copy").onclick=async()=>{
+  if (!current) return;
+  saveFilters();
+  const url=new URL(location.href);
+  url.hash="calculator";
+  const observed=selected[Number($("cursor").value)]?.[0];
+  if (observed) url.searchParams.set("at",observed);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $("copy").querySelector("span").textContent="Link copied";
+  } catch {
+    $("copy-text").value=url.href;
+    $("copy-text").hidden=false;
+    $("copy-text").select();
+  }
+};
 try {
   const result = await fetch(new URL("data/series.json", import.meta.url));
   if (!result.ok) throw new Error("The saved observations could not be loaded.");

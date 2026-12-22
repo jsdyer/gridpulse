@@ -19,6 +19,14 @@ Choose France generation to compare the daily peaks of solar and onshore wind. S
 
 <!-- /coolcode:guide -->
 
+## Compare days or years
+
+The [Canadian grid](https://coolcode.ca/gridpulse/) opens on the latest BC Hydro day with 24 distinct reported hours when available. It pairs that day with the same weekday a week earlier, then tries the previous day or another saved day if needed. Choose **Compare days** for a different hourly series or **Compare years** for a monthly series. Use the date and comparison selectors to pick any two available periods from that source. **Copy view** includes the selected timestamp, even after moving the slider. No comparison or readings are saved to an account.
+
+Grid Pulse matches the same metric and publisher clock label, or the same calendar month in different years. Missing measurements and repeated clock hours have no unique match and are omitted from the difference. A zero is a reading. The gap is the first value minus the second in the displayed units. The biggest gap uses the largest absolute difference, breaking ties at the earliest matching observation. It is calculated only over the matched readings. Daily peaks and irregular snapshots have no hourly comparison.
+
+For example, in the [BC Hydro November 25 vs November 18, 2026 view](https://coolcode.ca/gridpulse/?series=bc&source=point&metric=0&date=2026-11-25&against=2026-11-18&at=2026-11-25+HE+08#calculator), the control area load for HE 08 is 8,482 MW versus 9,010 MW. The first reading was 528 MW lower. Use the publisher link to check the workbook by date and hour ending. **Matched readings CSV** includes both timestamps, values, status flags when available, differences and source. The existing observations file covers the first period, including unmatched records. The fitted trend and ranks also describe the first period.
+
 ## Power flows
 
 [Power flows](https://coolcode.ca/gridpulse/flows/) reuses the two archives below. Playback runs locally and the URL remembers the selected region or connection and time. The links and exports need no account or key. The chart shows a gap when an input is absent. The time controls preserve repeated Atlantic hours with their UTC offsets. The arrows indicate direction and relative magnitude on a schematic network. No model infers a physical path from provincial totals.

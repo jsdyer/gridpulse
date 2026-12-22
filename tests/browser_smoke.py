@@ -27,6 +27,7 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/{ROOT.name}/")
                 page.locator("#calculator").wait_for()
+                compare_readings(page)
                 # Date shortcuts follow the loaded series at phone and desktop widths.
                 for width in (390, 1280):
                     page.set_viewport_size({"width": width, "height": 844})
@@ -250,6 +251,42 @@ def peaks(page):
     expect(page.locator('#base')).to_have_value('30')
     expect(page.locator('#count')).to_contain_text('1 of 5')
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+
+
+def compare_readings(page):
+    origin=page.url
+    expect(page.locator("#caption")).to_contain_text("Control area load")
+    # A fresh BC workbook might contain only one day. Require a pair only
+    # when another reporting day is available.
+    if page.locator("#baseline option").count()>2:
+        first=page.input_value("#date")
+        other=page.input_value("#baseline")
+        assert first and other and first!=other
+        page.click("#gap-label")
+        expect(page.locator("#other-reading")).to_contain_text("MW")
+        page.click("#flip-periods")
+        expect(page.locator("#date")).to_have_value(other)
+        expect(page.locator("#baseline")).to_have_value(first)
+        assert "against="+first in page.url
+        page.reload()
+        expect(page.locator("#date")).to_have_value(other)
+        expect(page.locator("#baseline")).to_have_value(first)
+        with page.expect_download() as output:
+            page.click("#compare-export")
+        export=output.value.path().read_text()
+        assert first in export and other in export and "First minus comparison" in export
+        page.select_option("#baseline","")
+        expect(page.locator("#match")).to_be_hidden()
+    page.click("#all-dates")
+    page.select_option("#series","ca")
+    page.click("#launch-pair")
+    expect(page.locator("#comparison-note")).to_contain_text("months")
+    expect(page.locator("#other-reading")).to_contain_text("MWh")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#table button").first.click()
+    expect(page.locator("#next-reading")).to_be_disabled()
+    page.goto(origin)
+    page.locator("#table tbody tr").first.wait_for()
 
 
 def transmission(page):

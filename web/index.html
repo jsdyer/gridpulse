@@ -7,8 +7,8 @@
   <title>Canadian Electricity Demand and Supply by Province and Territory · CoolCode</title>
   <link rel="icon" href="./transmission/tower.svg">
   <link rel="stylesheet" href="./style.css?v=6">
-  <link rel="stylesheet" href="./dispatch.css">
-  <script type="module" src="./app.mjs?v=7"></script>
+  <link rel="stylesheet" href="./dispatch.css?v=9">
+  <script type="module" src="./app.mjs?v=9"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -16,19 +16,32 @@
   <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions</a></header>
   <main id="main">
     <div class="transmission">
+      <img alt="" width="1260" height="840" fetchpriority="high" src="./grid.webp">
       <div class="station">
-        <div class="mark"><svg aria-hidden="true" viewBox="0 0 62 20" stroke="currentColor" stroke-width="3" fill="none"><path d="M0 10h14l4 -5 5 10 6 -14 7 18 5 -13 4 4h17"/></svg>Electricity across Canada</div>
+        <div class="mark"><svg aria-hidden="true" viewBox="0 0 52 20" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M0 10h10l4 -5 5 10 6 -14 7 18 5 -13 4 4h11"/></svg>Canadian electricity</div>
         <h1>{{TITLE}}</h1>
-      </div>
-      <div id="meter" hidden>
-        <div id="meter-place"></div>
-        <strong id="meter-number"><span id="meter-value"></span> <span id="meter-unit"></span></strong>
-        <div id="meter-time"></div>
+        <p>Compare hourly demand and monthly electricity generation across Canada.</p>
+        <div class="starters">
+          <a id="try-day" href="./#calculator"><span id="try-label">Compare days</span> <span aria-hidden="true">↓</span></a>
+          <a href="?series=ca&amp;source=generation&amp;metric=0&amp;compare=year#calculator">Canada by month <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </div>
-<nav class="tool-views" aria-label="Tool views"><a href="./" aria-current="page">Canadian grid</a><a href="./flows/">Power flows</a><a href="./generation-mix/">Generation mix</a><a href="./market-data/">Market data</a><a href="./carbon/">GB carbon</a><a href="./finland/">Finland wind</a><a href="./france/">France generation</a></nav>
-    <section class="desk">
-      <div class="bar"><h2>Explore the grid</h2><a href="#data">Readings &amp; CSV ↓</a><a href="#coverage">Coverage ↓</a></div>
+    <nav class="tool-views" aria-label="Tool views">
+      <a href="./" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 3 14h8l-1 8 11-13h-9z"/></svg>Canadian grid</a>
+      <a href="./flows/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h19l-5-5M22 17H3l5 5"/></svg>Power flows</a>
+      <a href="./generation-mix/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a10 10 0 0 0-8-8Z"/></svg>Generation mix</a>
+      <a href="./market-data/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h20M5 17v-5m7 5V3m7 14V7"/></svg>Market data</a>
+      <a href="./carbon/">GB carbon</a><a href="./finland/">Finland wind</a><a href="./france/">France generation</a>
+    </nav>
+    <div class="policies">{{COMMITMENTS}}</div>
+    <section class="desk" aria-label="Explore the grid">
+      <div class="bar">
+        <h2>Explore the grid</h2>
+        <a href="#data">Readings &amp; CSV ↓</a><a href="#coverage">Coverage ↓</a>
+        <button id="copy" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14.5a5 5 0 0 0 7 .5l4-4a5 5 0 1 0-7-7l-2 2M15 9.5a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span role="status">Copy view</span></button>
+      </div>
+      <input id="copy-text" aria-label="Copy this link" readonly hidden>
       <form id="calculator" class="panels">
         <div><label for="series">Region</label><select id="series"></select><span aria-hidden="true" class="select-label"></span></div>
         <div><label for="feed">Data source</label><select id="feed"></select><span aria-hidden="true" class="select-label"></span></div>
@@ -40,15 +53,35 @@
         <button type="button" id="recent-year">Latest year</button>
         <button type="button" id="recent-month">Latest month</button>
         <button type="button" id="recent-day">Latest day</button>
+        <button type="button" id="launch-pair" hidden></button>
         <div class="stepper">
           <button type="button" id="previous-period" aria-label="Previous saved period">← Earlier</button>
           <button type="button" id="next-period" aria-label="Next saved period">Later →</button>
         </div>
       </div>
+      <div id="against" hidden>
+        <label id="against-label" for="baseline">Compare with</label>
+        <select id="baseline"></select>
+        <button id="flip-periods" type="button" aria-label="Swap periods" title="Swap periods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h19l-5-5M22 17H3l5 5"/></svg></button>
+        <button id="prior" type="button">Day before</button>
+        <button id="week" type="button">Week before</button>
+      </div>
       <a id="region-story" hidden></a>
       <figure>
-        <figcaption id="caption"></figcaption>
-        <p id="range"></p>
+        <figcaption>
+          <div><strong id="caption"></strong><p id="range"></p><a id="chart-source" hidden></a></div>
+          <div id="meter" hidden>
+            <div id="meter-place"></div>
+            <strong id="meter-number"><span id="meter-value"></span> <span id="meter-unit"></span></strong>
+            <div id="meter-time"></div>
+          </div>
+        </figcaption>
+        <div id="match" hidden>
+          <span id="primary-key"></span><span id="reference-key"></span>
+          <button type="button" id="gap-label" title="Select this reading"></button>
+        </div>
+        <p id="comparison-note" role="status"></p>
+        <canvas aria-describedby="comparison-note curve-summary trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
         <div id="trend-controls" hidden>
           <div class="line-options">
             <label class="inline"><input type="checkbox" id="curve" checked><span aria-hidden="true"></span>Follow the readings</label>
@@ -57,8 +90,7 @@
           <p id="curve-summary" role="status"></p>
           <p id="trend-summary" role="status"></p>
         </div>
-        <canvas aria-describedby="curve-summary trend-summary" id="plot" width="1000" height="255" role="img" hidden></canvas>
-        <div id="inspect" hidden><label for="cursor">Select a dot or move through saved readings</label><input type="range" id="cursor" min="0" value="0"><div class="readout"><button type="button" aria-label="Previous reading" id="prev-reading">←</button><output id="reading" for="cursor"></output><button type="button" id="next-reading" aria-label="Next reading">→</button></div></div>
+        <div id="inspect" hidden><label for="cursor">Select a dot or move through the readings</label><input type="range" id="cursor" min="0" value="0"><div class="readout"><button type="button" aria-label="Previous reading" id="prev-reading">←</button><div><output id="reading" for="cursor"></output><output id="other-reading" for="cursor"></output></div><button type="button" id="next-reading" aria-label="Next reading">→</button></div></div>
         <div id="landmarks" hidden><h3>Where does this reading sit?</h3>
           <p id="rank"></p><div id="quantiles"></div>
           <p>Jump to a saved reading near each quarter of the sorted values. Ties open the first matching date. Each reported reading counts once, regardless of the time between readings.</p>
@@ -71,20 +103,21 @@
       <p id="context">Choose a region and a measurement.</p>
       <p id="retrieved" role="status">Loading the published observations…</p>
       <p><a id="source" href="https://energy-information.canada.ca/en/resources/high-frequency-electricity-data">Open publisher’s data</a> <a id="doi" hidden>Dataset citation</a> <a id="licence" hidden>Hydro-Québec licence · CC BY-NC 4.0</a> <a id="files" hidden>Saved data and source file details (JSON)</a></p>
-      <div class="actions"><button type="button" id="export" disabled>Download observations as CSV</button></div>
+      <div class="actions"><button type="button" id="export" disabled>Download observations as CSV</button><button type="button" id="compare-export" hidden>Matched readings CSV</button></div>
+      <p class="table-guide">The table and observations CSV cover the first period. Select a timestamp to see that reading on the chart.</p>
       <div class="table-scroll"><table id="table"></table></div>
       <p id="row-count"></p>
       <button type="button" id="more" hidden>Show 48 earlier readings</button>
     </section>
+    <div class="intro-links">
     <h2 id="coverage">What the grid records show</h2>
     <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
     <!-- national-summary -->
       <p>Every region has monthly supply in MWh. Hourly demand in MW is available for BC, Alberta, Ontario, Quebec, New Brunswick and Nova Scotia. PEI and Newfoundland have snapshots. Dates and coverage vary by operator.</p>
     <aside aria-label="Coverage">Data shown are saved observations with different sampling intervals and time bases. MW measures power. MWh measures energy over time. Operator boundaries, clock labels and treatment of losses differ. Compare like measures before drawing conclusions.</aside>
   <!-- common-use-links -->
   <section><h2><a href="./monthly-generation/">Electricity generation by Canadian province and month</a></h2><p>Look up monthly electricity production in megawatt hours by province, territory and generation type.</p></section>
-<p><a href="./monthly-generation/ontario/">Compare Ontario electricity production by source and month</a></p></main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+<p><a href="./monthly-generation/ontario/">Compare Ontario electricity production by source and month</a></p></div></main>
+  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. <a href="{{SOURCE_URL}}">Source &amp; instructions</a> · {{ISSUE_LINK}}</footer>
 </body>
 </html>
