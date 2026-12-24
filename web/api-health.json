@@ -2,19 +2,19 @@
   {
     "key": "FINGRID_API_KEY",
     "status": "ok",
-    "checkedAt": "2026-12-24T13:53:49Z",
-    "lastSuccessAt": "2026-12-24T13:53:49Z"
+    "checkedAt": "2026-12-24T14:55:15Z",
+    "lastSuccessAt": "2026-12-24T14:55:15Z"
   },
   {
     "key": "RTE_CLIENT_ID",
     "status": "ok",
-    "checkedAt": "2026-12-24T13:53:49Z",
-    "lastSuccessAt": "2026-12-24T13:53:49Z"
+    "checkedAt": "2026-12-24T14:55:15Z",
+    "lastSuccessAt": "2026-12-24T14:55:15Z"
   },
   {
     "key": "RTE_CLIENT_SECRET",
     "status": "ok",
-    "checkedAt": "2026-12-24T13:53:49Z",
-    "lastSuccessAt": "2026-12-24T13:53:49Z"
+    "checkedAt": "2026-12-24T14:55:15Z",
+    "lastSuccessAt": "2026-12-24T14:55:15Z"
   }
 ]
