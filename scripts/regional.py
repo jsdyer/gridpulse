@@ -3,8 +3,9 @@ from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
-from time import sleep
+from time import monotonic, sleep
 from urllib.parse import urlencode
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 import argparse, csv, gzip, hashlib, io, json, math, re, zipfile
@@ -105,9 +106,9 @@ class MissingIslandDemand(ValueError):
 
 def island(raw):
     html=raw.decode()
-    match=re.search(r'Current Island System Demand</h3>\s*<button>([\d,]+) MW\s*</button>\s*<p>AS OF <strong>([^<]+)',html,re.I)
+    match=re.search(r'Current\s+Island\s+System\s+Demand\s*</h3>\s*<button(?:\s[^>]*)?>\s*(\d{1,3},\d{3}|\d+)\s+MW\s*</button>\s*<p(?:\s[^>]*)?>\s*AS OF\s+<strong>\s*([^<]+)',html,re.I)
     if not match:raise MissingIslandDemand('Missing Newfoundland island demand or its timestamp')
-    stamp=datetime.strptime(match[2],'%m/%d/%Y %I:%M %p')
+    stamp=datetime.strptime(match[2].strip(),'%m/%d/%Y %I:%M %p')
     value=int(match[1].replace(',',''))
     if not 0<value<10000:raise ValueError('Unexpected island demand')
     return [[stamp.isoformat(timespec='minutes'),[value]]]
@@ -115,12 +116,17 @@ def island(raw):
 def island_snapshot(read):
     # The utility can return a normal page without its live reading.
     # Never substitute another MW figure from the generation sections.
-    for delay in (20,60,None):
+    deadline=monotonic()+330
+    for delay in (20,60,120,None):
         try:
             return island(read('latest',NL))
-        except MissingIslandDemand:
-            if delay is None:raise
-            print(f'No labelled Newfoundland island reading. Checking again in {delay} seconds.',flush=True)
+        except (MissingIslandDemand, URLError, TimeoutError, ConnectionError) as error:
+            if isinstance(error,HTTPError) and error.code not in (500,502,503,504):
+                raise
+            if delay is None or monotonic()+delay>deadline:
+                raise
+            reason='No labelled Newfoundland island reading' if isinstance(error,MissingIslandDemand) else 'Newfoundland download interrupted'
+            print(f'{reason}. Checking again in {delay} seconds.',flush=True)
             sleep(delay)
 
 def check(key,rows):

@@ -58,9 +58,25 @@ class RegionalTests(unittest.TestCase):
             wait.reset_mock()
             with patch.object(regional,'get',return_value=missing) as request:
                 with self.assertRaises(regional.MissingIslandDemand):regional.refresh('nl')
-            self.assertEqual(request.call_count,3)
-            self.assertEqual([c.args[0] for c in wait.call_args_list],[20,60])
+            self.assertEqual(request.call_count,4)
+            self.assertEqual([c.args[0] for c in wait.call_args_list],[20,60,120])
             self.assertEqual(path.read_bytes(),saved)
+
+    def test_island_recovery_and_limits(self):
+        from unittest.mock import Mock
+        from urllib.error import HTTPError
+        good=b'Current Island System Demand </h3><button class="value"> 1,402 MW </button><p>AS OF <strong>12/6/2026 7:40 PM </strong>'
+        with patch.object(regional,'sleep') as pause:
+            read=Mock(side_effect=[TimeoutError(), b'missing',b'missing',good])
+            self.assertEqual(regional.island_snapshot(read),[['2026-12-06T19:40',[1402]]])
+            self.assertEqual(pause.call_count,3)
+            for code in (403,429):
+                denied=Mock(side_effect=HTTPError(regional.NL,code,'',{},None))
+                with self.assertRaises(HTTPError):regional.island_snapshot(denied)
+                self.assertEqual(denied.call_count,1)
+            with patch.object(regional,'monotonic',side_effect=[0,329]):
+                with self.assertRaises(TimeoutError):regional.island_snapshot(Mock(side_effect=TimeoutError()))
+            self.assertEqual(pause.call_count,3)
 
     def test_island_rejects_older_report_without_touching_archive(self):
         def page(hour):
