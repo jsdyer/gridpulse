@@ -18,6 +18,7 @@ NB='https://tso.nbpower.com/Public/en/system_information_archive.aspx'
 QC='https://donnees.hydroquebec.com/explore/dataset/historique-demande-electricite-quebec/?flg=en-us'
 AB='https://www.aeso.ca/market/market-and-system-reporting/data-requests/planning-area-hourly-load-and-generation/'
 NL='https://nlhydro.com/about-us/our-electricity-system/supply-and-demand/'
+NL_JSON='https://nlhydro.com/wp-json/wp/v2/pages/214'
 META={
  'on':('IESO',ON,'Hourly Ontario demand',['Ontario demand (MW)'],
        'IESO’s Ontario Demand column reports demand on the provincial grid. The separate Market Demand column is excluded. HE is the hour ending in Eastern Standard Time throughout the year. HE 24 ends at midnight.'),
@@ -113,15 +114,35 @@ def island(raw):
     if not 0<value<10000:raise ValueError('Unexpected island demand')
     return [[stamp.isoformat(timespec='minutes'),[value]]]
 
+def island_from_json(raw):
+    # Use only the published rendering of the same public supply-and-demand page.
+    page=json.loads(raw)
+    if not isinstance(page,dict) or (page.get('id'),page.get('link'),page.get('type'),page.get('status')) != (214,NL,'page','publish'):
+        raise ValueError('Unexpected Newfoundland Hydro page')
+    content=page.get('content')
+    if not isinstance(content,dict) or content.get('protected') is not False or not isinstance(content.get('rendered'),str):
+        raise ValueError('Missing public Newfoundland Hydro page content')
+    return island(content['rendered'].encode())
+
 def island_snapshot(read):
     # The utility can return a normal page without its live reading.
     # Never substitute another MW figure from the generation sections.
     deadline=monotonic()+330
+    use_json=False
+    tried_json=False
     for delay in (20,60,120,None):
         try:
-            return island(read('latest',NL))
+            if use_json:
+                tried_json=True
+                use_json=False
+                return island_from_json(read('latest',NL_JSON))
+            raw=read('latest',NL)
+            # Exchange one scheduled retry for the provider's own alternate
+            # representation only when its page advertised that exact endpoint.
+            use_json=not tried_json and NL_JSON.encode() in raw
+            return island(raw)
         except (MissingIslandDemand, URLError, TimeoutError, ConnectionError) as error:
-            if isinstance(error,HTTPError) and error.code not in (500,502,503,504):
+            if isinstance(error,HTTPError) and (error.code not in (500,502,503,504) or (error.headers or {}).get('Retry-After') is not None):
                 raise
             if delay is None or monotonic()+delay>deadline:
                 raise

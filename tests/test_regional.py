@@ -62,6 +62,31 @@ class RegionalTests(unittest.TestCase):
             self.assertEqual([c.args[0] for c in wait.call_args_list],[20,60,120])
             self.assertEqual(path.read_bytes(),saved)
 
+    def test_island_can_use_the_published_page_alternate_for_one_retry(self):
+        missing=f'<link rel="alternate" type="application/json" href="{regional.NL_JSON}">'.encode()
+        page=dict(id=214,link=regional.NL,type='page',status='publish',content=dict(protected=False,rendered=
+            '<h3>Current Island System Demand</h3><button>891 MW</button><p>AS OF <strong>12/30/2026 6:14 AM</strong>'))
+        alternate=json.dumps(page).encode()
+        with TemporaryDirectory() as tmp, patch.object(regional,'FOLDER',Path(tmp)), patch.object(regional,'sleep') as wait:
+            with patch.object(regional,'get',side_effect=[missing,alternate]) as read:
+                regional.refresh('nl')
+            self.assertEqual([r.args[0] for r in read.call_args_list],[regional.NL,regional.NL_JSON])
+            wait.assert_called_once_with(20)
+            data=json.loads((Path(tmp)/'nl.json').read_text())
+            self.assertEqual(data['rows'],[['2026-12-30T06:14',[891]]])
+            self.assertEqual(data['inputs']['latest']['url'],regional.NL_JSON)
+            self.assertEqual(data['inputs']['latest']['sha256'],hashlib.sha256(alternate).hexdigest())
+            for change in [dict(id=215),dict(status='private'),dict(link='other'),
+                           dict(content=dict(page['content'],protected=True))]:
+                with self.assertRaises(ValueError):
+                    regional.island_from_json(json.dumps(dict(page,**change)))
+            no_demand=json.dumps(dict(page,content=dict(protected=False,rendered='Generation: 910 MW'))).encode()
+            with patch.object(regional,'get',side_effect=[missing,no_demand,missing,missing]) as read:
+                with self.assertRaises(regional.MissingIslandDemand):
+                    regional.refresh('nl')
+            self.assertEqual([r.args[0] for r in read.call_args_list],
+                             [regional.NL,regional.NL_JSON,regional.NL,regional.NL])
+
     def test_island_recovery_and_limits(self):
         from unittest.mock import Mock
         from urllib.error import HTTPError
@@ -70,8 +95,8 @@ class RegionalTests(unittest.TestCase):
             read=Mock(side_effect=[TimeoutError(), b'missing',b'missing',good])
             self.assertEqual(regional.island_snapshot(read),[['2026-12-06T19:40',[1402]]])
             self.assertEqual(pause.call_count,3)
-            for code in (403,429):
-                denied=Mock(side_effect=HTTPError(regional.NL,code,'',{},None))
+            for code,headers in [(403,{}),(429,{}),(503,{'Retry-After':'120'})]:
+                denied=Mock(side_effect=HTTPError(regional.NL,code,'',headers,None))
                 with self.assertRaises(HTTPError):regional.island_snapshot(denied)
                 self.assertEqual(denied.call_count,1)
             with patch.object(regional,'monotonic',side_effect=[0,329]):
