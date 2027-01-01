@@ -19,6 +19,8 @@ Choose France generation to compare the daily peaks of solar and onshore wind. S
 
 <!-- /coolcode:guide -->
 
+For an eclipse comparison, match Ontario Hour 15 to the Québec hour ending at 4 p.m. EDT on April 8, 2024. The IESO grid solar series omits distribution-connected panels. [Ontario’s eclipse hour · Why 3:20 p.m. falls in Hour 15](https://coolcode.ca/field-notes/quebec-electricity-montreal-eclipse/#ontario).
+
 ## Compare days or years
 
 The [Canadian grid](https://coolcode.ca/gridpulse/) opens on the latest BC Hydro day with 24 distinct reported hours when available. It pairs that day with the same weekday a week earlier, then tries the previous day or another saved day if needed. Choose **Compare days** for a different hourly series or **Compare years** for a monthly series. Use the date and comparison selectors to pick any two available periods from that source. **Copy view** includes the selected timestamp, even after moving the slider. No comparison or readings are saved to an account.
